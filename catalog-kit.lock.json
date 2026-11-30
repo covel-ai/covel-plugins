@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "repository": "https://github.com/covel-ai/covel-catalog",
   "upstreamPath": "packages/catalog-kit",
-  "commit": "25f70e0fc8d9cd61a9fb33f5ba51fe1843b935a7",
-  "kitVersion": "0.3.3",
+  "commit": "bbba19b0a945f536d883142a06c6f3c732ed9297",
+  "kitVersion": "0.3.4",
   "files": {
     "SPEC.md": "c6515ba9c6313622fb35c861dbc7b5b946d87c3b8697e58ba229b75dd6702f9d",
     "adapters/plugins.mjs": "59ce88a069905f3cea51915f12244ad16c023dbc1f89a57a47841b3a787fe299",
     "adapters/worlds.mjs": "399fe84841f89ca28c43ba0414d350978082922042a6ed8262cae42b7be5776a",
-    "package.json": "097797d7354a89a042823c3d870a4dbdac996ed716abac15317d35f8aaa2e357",
+    "package.json": "12e5706791f2bf4b23ddabbe71abcbea1d3e578e48473520b4a996a3c85f6f80",
     "src/collector.mjs": "164b7e17c3b4639e2d4f2919b81fb439ba06965d5b98a41de5c3bc670a1bd54e",
     "src/core.mjs": "0cdf8a266d3960fb60913ab9b6d3c449f0d0e3f5916e351537fc915473dd7d34",
     "src/download-client.d.mts": "002b1c2a393f02bbdd6f687dd3630ecc08bee471fa195e5c7764d026fa56a354",
@@ -53,13 +53,13 @@
     "ui/client.ts": "2d93dc92b9bc740a3a5e53dc18f3870afadc97c2017d9976b37b500aa843bd09",
     "ui/components/badge.tsx": "c11e6bb8b0de6c050544750cba6c8db7ec763b610be9589a7c36d1236031235d",
     "ui/components/button.tsx": "a87083f8ff596a91eaf85424e109254c8312e042b592071441b9428d58ccfbd6",
-    "ui/components/dialog.tsx": "11399124a9c76f9fa811bcdce0e51bfbb8cdf4c81cff3247a53dcaa05c7240aa",
+    "ui/components/dialog.tsx": "b9b40aa9b90b7771ef07fc7506b8e76f0b96cd3a953e2b1f505803c5c6bb78f8",
     "ui/components/input.tsx": "5f20334a235932e7a2b25e453ba233a0c92e56375422d2f5b45364ffa6ad86f3",
     "ui/components/select.tsx": "a6ca6578c9791d6c779bbede89106ab87a0bd6d6f755603476b272b778142905",
     "ui/components/separator.tsx": "ef6b77d69f54bfe8cc0e08252eade979e5e5ea798a03392840e589358580a7b3",
     "ui/components/skeleton.tsx": "ac061820c8f5311fe09fb146ff8fbbf92cf7231909c6e4fd46f80cbf9423aa50",
-    "ui/components/tabs.tsx": "03698406e476e40fb34cdb134462de326691a89fdd0bab312a084a3811198e66",
-    "ui/styles.css": "4053a123f98b4a34f043fe72cd0d8330fd6999007aee65cf445e5ad0a66976c6",
+    "ui/components/tabs.tsx": "61400e1b6c625b885d7abc5bf226765bff5fd8343883be7e09c575f274f1e976",
+    "ui/styles.css": "04776e99174693c7caedbdae0ddec475880eab2a50ad9d48a6c4bcea4582db69",
     "ui/utils.ts": "64fc84c1be627f0d586fb4ba64d824a1604f44282381f5bae68cdf86e10bb6ec"
   }
 }
