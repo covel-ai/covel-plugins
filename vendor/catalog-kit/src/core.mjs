@@ -38,6 +38,13 @@ export function revisionRecord(entry, conflict, now) {
     sourceTreeHash: identity(entry), contentHash: entry.contentHash, hashScheme: entry.hashScheme, channel: value.channel,
     firstSeenAt: new Date(now).toISOString(), conflict, entry };
 }
+// Archival is a repository observation. Only a fresh validation of this exact
+// revision can clear it. Keep the immutable source commit and release evidence.
+export function revisionStatus(revision, current) {
+  if (revision.entry.status === "archived" && !revision.conflict &&
+      current.status === "indexed" && current.revisionId === revision.revisionId) return "indexed";
+  return revision.entry.status;
+}
 export function revisionConflict(entry, otherVersion, boundCommit) {
   return entry.sourceRef?.type === "tag" && Boolean(otherVersion || (boundCommit && boundCommit !== entry.commitSha));
 }
@@ -69,7 +76,7 @@ export function searchMatch(entry, q) {
 
 export function selectUpdate({ lock, current, installed, revisions, artifacts, policy, hostVersion, contractsVerified }) {
     let candidates = revisions.filter((r) => !r.conflict);
-    candidates = candidates.filter((r) => !ruleFor(r.entry, undefined, policy) && r.entry.status === "indexed");
+    candidates = candidates.filter((r) => !ruleFor(r.entry, undefined, policy) && revisionStatus(r, current) === "indexed");
     if (lock.updatePolicy === "branch") candidates = candidates.filter((r) => current.sourceRef?.type === "branch" && current.sourceRef.name === lock.sourceRef?.name && r.revisionId === current.revisionId);
     else if (lock.updatePolicy === "stable") candidates = candidates.filter((r) => r.channel === "release" && semver.valid(r.version) && !semver.prerelease(r.version)).sort((a, b) => semver.rcompare(a.version, b.version) || b.firstSeenAt.localeCompare(a.firstSeenAt));
     else fail(400, "invalid_update_policy", "Unknown update policy");
