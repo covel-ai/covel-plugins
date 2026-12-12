@@ -34,6 +34,8 @@ openai-image-gen/
 
 0.1.0 版把插件迁到 Covel 0.0.50 格式：runtime 改为 `runtimes/<id>/RUNTIME.md` 并使用分组字段；设置和 UI spec 只在根 `contributes` 声明一次；标签和界面文字写英文，中文译文放在 `locales/zh.yaml`；提示词正文以英文为准，简体中文变体在 `RUNTIME.zh.md`。插件、runtime、工具和设置的 ID 都不变。更新已安装的副本后，重启后端，并像新安装一样在会话中授权。
 
+0.2.1 版修复了首张图片生成后仍显示等待中的问题。生成进度可在任务面板查看，画廊只保存每张图片的最终结果。已有记录不受影响。
+
 0.2.0 版按 Covel 0.0.54 契约编写：`prompt-generator` 通过宿主的 `submit-output` 工具结束（先调用提交工具，再用 `{}` 调用 `submit-output`），不再带私有输出 schema；两个 runtime 都用 `schedule.background: true`；画廊和任务面板改用通用的 `MediaGallery`、`JobList` 组件。插件、runtime、工具和设置 ID，`prompts`、`images` 命名空间以及已存的画廊记录都不变。Covel 0.0.53 及更早版本不会加载此版本。
 
 ## 与 dashscope-image-gen 的差异
@@ -180,7 +182,7 @@ Fireworks 当前使用模型 workflow 端点且响应形状不同，fal.ai 当�
 
 - `gpt-image-2` 是 OpenAI 默认模型。使用第三方服务时，必须改成该服务实际提供的模型 ID。`gpt-image-1` 已弃用，`dall-e-3` 已从 API 移除，不再作为可用备选；参见 [OpenAI GPT Image 2](https://developers.openai.com/api/docs/models/gpt-image-2)。
 - SSRF 守卫、baseUrl 校验、重试都由框架的 `ctx.images.generate()` 统一处理，插件不再自己做这些检查
-- 画廊 UI 接 `images` 命名空间；`ctx.images.generate()` 已经把字节落进 MediaStore 并返回 `MediaRef[]`，handler 只需把 `ref` 写进 `images.<imageId>` 记录；多图请求的第一张写入 `images.<imageId>`（替换预写的 pending 记录），其余写入 `images.<imageId>-2`、`images.<imageId>-3`……；每张图同时作为 `assetGenerations[]` effect 返回，其 `meta.prompt` 是之后回合里写故事的模型在图片位置读到的说明，SSE `plugin-data.changed` 自动刷新；前端用 `<Media src={ref}>` 组件解析
+- 画廊 UI 接 `images` 命名空间；`ctx.images.generate()` 已经把字节落进 MediaStore 并返回 `MediaRef[]`，handler 只需把 `ref` 写进 `images.<imageId>` 记录；多图请求的第一张写入 `images.<imageId>`，其余写入 `images.<imageId>-2`、`images.<imageId>-3`……；每张图同时作为 `assetGenerations[]` effect 返回，其 `meta.prompt` 是之后回合里写故事的模型在图片位置读到的说明，SSE `plugin-data.changed` 自动刷新；前端用 `<Media src={ref}>` 组件解析
 - **凭据流向**：插件**不**持久化 apiKey/baseUrl 在 settings.json；`ctx.images.generate()` 内部通过 `modelPresetId` 从框架解析 slot，与 dashscope-image-gen 完全同模式
 - 本插件不引入第三方 HTTP SDK；依赖由 Covel 根 workspace 统一安装。
 

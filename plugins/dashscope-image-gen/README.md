@@ -34,6 +34,8 @@ dashscope-image-gen/
 
 Version 0.1.0 moves the package to the Covel 0.0.50 format: the runtimes are `runtimes/<id>/RUNTIME.md` with grouped fields, settings and UI specs are declared once in the root `contributes`, labels and UI text are English with Chinese translations in `locales/zh.yaml`, and the English prompt body has a Simplified Chinese variant in `RUNTIME.zh.md`. Plugin, runtime, tool and setting IDs are unchanged. After updating an installed copy, restart the backend and approve the plugin in your session as for a new installation.
 
+Version 0.2.1 fixes the first image staying pending after generation. Follow progress in Jobs. The gallery receives one final record per image. Existing records stay unchanged.
+
 Version 0.2.0 follows the Covel 0.0.54 contract: `prompt-generator` finishes through the host's `submit-output` tool (it calls the submission tool, then `submit-output` with `{}`) and has no private output schema; both runtimes use `schedule.background: true`; the gallery and job panels use the generic `MediaGallery` and `JobList` components. Plugin, runtime, tool and setting IDs, the `prompts` and `images` namespaces and stored gallery records are unchanged. Covel 0.0.53 and earlier do not load this version.
 
 ## Usage
@@ -187,7 +189,7 @@ The image model interprets both formats; structured text does not guarantee that
 
 - DashScope wan2.x OSS result URLs expire after 24 hours. `ctx.images.generate()` downloads bytes into MediaStore and returns content-addressed `MediaRef` values (`{ id, mime, size }`), so gallery images do not break when those URLs expire.
 - The handler also returns one `assetGenerations[]` effect per image (`{ ref, modality: 'image', meta }`), which the kernel commits as an `asset.generate` proposal; frontend `<Media>` / `AssetRender` components resolve it automatically. `meta.prompt` is the line the story model reads in later turns where the picture appeared.
-- A request for several images writes `images.<imageId>` for the first (replacing its pending record) and `images.<imageId>-2`, `images.<imageId>-3`, … for the others.
+- A request for several images writes `images.<imageId>` for the first and `images.<imageId>-2`, `images.<imageId>-3`, … for the others.
 - `wan2.7-image` models do not support `negative_prompt`. The `dashscope-wan` wire strips it and returns a nonfatal warning, attached to the `_logs` entry `image.generate.completed` and the corresponding `images` record's `warnings` field.
 - In `image-json` mode, `prompt` contains an already-stringified JSON object. DashScope passes it to the model as prompt text.
 - Repeating the same parameters (`presetId` + `prompt` + `negativePrompt` + `size` + `quality` + `n` + `background`) hits the framework's promptHash deduplication cache without submitting a new DashScope task. Cache hits include `cached: true` in the record.

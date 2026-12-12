@@ -75,7 +75,6 @@ async function failureRecord(ctx, baseRecord, message) {
     error: message,
     completedAt: new Date().toISOString(),
   };
-  await ctx.pluginData?.set(IMAGES_NAMESPACE, baseRecord.imageId, record);
   await ctx.logger?.error?.("image.generate.failed", {
     imageId: baseRecord.imageId,
     error: message,
@@ -111,7 +110,6 @@ export async function runImageGeneration(ctx, config) {
   const plan = config.planRequest(settings, extracted);
   const { prompt } = plan;
   const { promptMode, extras } = extracted;
-  // Check the named model before writing a pending gallery record.
   if (!ctx.images?.isAvailable(plan.presetId)) {
     return { outcome: "skipped", skipReason: "image model unavailable" };
   }
@@ -134,11 +132,8 @@ export async function runImageGeneration(ctx, config) {
     ...plan.recordFields,
     startedAt,
   };
-  // Pre-write a pending placeholder so the gallery can spin while we wait.
-  await ctx.pluginData?.set(IMAGES_NAMESPACE, imageId, {
-    ...baseRecord,
-    status: "pending",
-  });
+  // Buffered writes commit after effects. Only the final gallery records
+  // belong in effects, while the background job reports progress.
   await ctx.logger?.info?.("image.generate.started", {
     imageId,
     presetId: plan.presetId,
