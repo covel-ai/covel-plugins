@@ -85,6 +85,10 @@ the older fields remain accepted wherever Covel accepts them. Unknown values are
 `indexed` means minimum catalog metadata is valid; it is not review, compatibility,
 permission approval or successful installation. Moderation and artifact availability
 are separate dimensions. Archived entries are filterable and hidden by default.
+An archived repository cannot serve downloads. If a later snapshot indexes the
+same revision, downloads, version metadata and update checks use its validated
+status while retaining the original commit. A different revision, a pending
+observation or a release conflict cannot reactivate an archived revision.
 
 ## Immutable revisions and artifacts
 

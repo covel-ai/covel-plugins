@@ -11,7 +11,7 @@
  * and OSS URL ingestion into the framework MediaStore.
  *
  * The provider-agnostic trunk (prompt extraction, model availability check,
- * pending record, gallery fan-out, failure cards) is the SDK's
+ * gallery fan-out, failure cards) is the SDK's
  * `runImageGeneration`, bundled in lib/covel-helpers.js; this file only
  * declares what is DashScope-specific: the event topic, the default preset,
  * and the settings mapping (negativePrompt passthrough + quality display

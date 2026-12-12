@@ -9,7 +9,7 @@
  * MediaStore. Switching providers is an llm.toml edit, not a code change.
  *
  * The provider-agnostic trunk (prompt extraction, model availability check,
- * pending record, gallery fan-out, failure cards) is the SDK's
+ * gallery fan-out, failure cards) is the SDK's
  * `runImageGeneration`, bundled in lib/covel-helpers.js; this file only
  * declares what is OpenAI-specific: the event topic, the default preset, the
  * `composition` prompt field, the size normalization, and the

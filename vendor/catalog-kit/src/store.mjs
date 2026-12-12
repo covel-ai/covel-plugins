@@ -6,7 +6,7 @@ import { parseCatalog, catalogStats } from "./schema.mjs";
 import { sha256 } from "./hash.mjs";
 
 export { ServiceError, fail } from "./core.mjs";
-import { ServiceError, fail, identity, ruleFor, validatePolicy, revisionIdentity, revisionRecord, revisionConflict, observedEntry, validateRelease, queryOptions, searchMatch, selectUpdate } from "./core.mjs";
+import { ServiceError, fail, identity, ruleFor, validatePolicy, revisionIdentity, revisionRecord, revisionConflict, revisionStatus, observedEntry, validateRelease, queryOptions, searchMatch, selectUpdate } from "./core.mjs";
 const json = (row) => row ? JSON.parse(row.data) : null;
 
 export class CatalogStore {
@@ -185,7 +185,8 @@ export class CatalogStore {
       const blocked = Boolean(this.ruleFor({ ...revision.entry, ownerId: current.ownerId }, this.latestArtifact(revision.revisionId)));
       const observations = this.db.prepare("SELECT data FROM observations WHERE revision_id=? ORDER BY rowid DESC LIMIT 200").all(revision.revisionId).map(json);
       const artifact = this.latestArtifact(revision.revisionId);
-      const { covelVersion, license, readmeUrl, status } = revision.entry;
+      const { covelVersion, license, readmeUrl } = revision.entry;
+      const status = revisionStatus(revision, current);
       return { ...revision, contentHash: artifact?.contentHash ?? revision.contentHash, hashScheme: artifact?.hashScheme ?? revision.hashScheme, entry: undefined, metadata: { covelVersion, license, readmeUrl, status }, artifacts, blocked, observations };
     });
   }
@@ -194,10 +195,11 @@ export class CatalogStore {
     if (current.status === "archived" || current.path === null) fail(409, "not_distributable", "Package is archived or has no package path");
     const revision = json(this.db.prepare("SELECT data FROM revisions WHERE id=? AND entry_key=?").get(id ?? current.revisionId, key));
     if (!revision) fail(404, "revision_not_found", "Version is not available");
-    if (revision.entry.status !== "indexed") fail(409, "not_distributable", "This revision has incomplete package metadata");
+    const status = revisionStatus(revision, current);
+    if (status !== "indexed") fail(409, "not_distributable", "This revision has incomplete package metadata");
     if (revision.conflict) fail(409, "version_conflict", "This version conflicts with a previously published version");
     this.assertAllowed({ ...revision.entry, ownerId: current.ownerId });
-    return { ...revision, entry: { ...revision.entry, ownerId: current.ownerId, repository: current.repository, repositoryUrl: current.repositoryUrl } };
+    return { ...revision, entry: { ...revision.entry, status, ownerId: current.ownerId, repository: current.repository, repositoryUrl: current.repositoryUrl } };
   }
   latestArtifact(revisionId) {
     return revisionId ? json(this.db.prepare("SELECT data FROM artifacts WHERE revision_id=? ORDER BY rowid DESC LIMIT 1").get(revisionId)) : null;

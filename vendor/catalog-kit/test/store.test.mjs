@@ -62,6 +62,35 @@ test("branch observations can change names without inventing a new content revis
   assert.equal(store.checkUpdate({ entryKey: e.key }).reason, "archived");
 });
 
+test("unarchiving a revalidated revision restores downloads without rewriting history", (t) => {
+  const { store, tick } = setup(t);
+  const old = store.publish(catalog([entry({ status: "archived" })])).entries[0];
+  const { key, revisionId } = old;
+  const read = () => store.revision(key, revisionId);
+  assert.throws(read, { code: "not_distributable" });
+  tick();
+  const current = store.publish(catalog([entry({ commitSha: "d".repeat(40) })], { generatedAt: stamp(1) })).entries[0];
+  assert.equal(current.revisionId, revisionId);
+  assert.equal(read().entry.status, "indexed");
+  assert.equal(read().entry.commitSha, old.commitSha);
+  assert.equal(store.versions(key)[0].metadata.status, "indexed");
+  const a = artifact();
+  store.saveArtifact(revisionId, a);
+  const ticket = store.issueTicket(key, revisionId, a, "unarchive-request-001");
+  assert.equal(store.redeem(ticket.token).revision.revisionId, revisionId);
+  const lock = { entryKey: key, revisionId, hashScheme: a.hashScheme, artifactSha256: a.artifactSha256,
+    contentHash: a.contentHash, sourceRef: current.sourceRef, updatePolicy: "branch" };
+  assert.equal(store.checkUpdate(lock, { hostVersion: "0.0.58", contractsVerified: true }).state, "current");
+  const record = store.db.prepare("SELECT data FROM revisions WHERE id=?").get(revisionId);
+  assert.equal(JSON.parse(record.data).entry.status, "archived");
+  tick(2);
+  store.publish(catalog([entry({ status: "pending" })], { generatedAt: stamp(2) }));
+  assert.throws(() => store.redeem(ticket.token), { code: "not_distributable" });
+  tick(3);
+  store.publish(catalog([entry({ sourceTreeHash: "e".repeat(64) })], { generatedAt: stamp(3) }));
+  assert.throws(read, { code: "not_distributable" });
+});
+
 test("service rejects malformed formal-release sidecars before changing a snapshot", (t) => {
   const { store } = setup(t);
   for (const invalid of [{ status: "pending" }, { version: "not-semver" }, { sourceTreeHash: null }, { ownerId: 999 }]) {

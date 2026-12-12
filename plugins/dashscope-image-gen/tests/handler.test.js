@@ -152,6 +152,7 @@ describe("image-generator handler", () => {
 
     const result = await handler(ctx);
 
+    expect(ctx.pluginData.set).not.toHaveBeenCalled();
     expect(result.value.cached).toBe(true);
     expect(result.effects.pluginData[0].value.cached).toBe(true);
     expect(result.effects.pluginData[0].key).toBe(result.value.imageId); // single ref keeps the bare imageId key
@@ -169,8 +170,11 @@ describe("image-generator handler", () => {
     const result = await handler(ctx);
 
     expect(result.value.refs).toHaveLength(2);
-    // The first image keeps the pre-written pending record's key, so no
-    // pending card stays behind; later images take -2, -3, ...
+    expect(ctx.pluginData.set).not.toHaveBeenCalled();
+    expect(result.effects.pluginData[0].value).toMatchObject({
+      status: "done",
+      ref: result.value.refs[0],
+    });
     expect(result.effects.pluginData.map((entry) => entry.key)).toEqual([
       result.value.imageId,
       `${result.value.imageId}-2`,
@@ -195,11 +199,10 @@ describe("image-generator handler", () => {
 
     expect(result.value.status).toBe("failed");
     expect(result.value.error).toMatch(/no images/i);
-    expect(ctx.pluginData.set).toHaveBeenLastCalledWith(
-      "images",
-      expect.any(String),
-      expect.objectContaining({ status: "failed" }),
-    );
+    expect(ctx.pluginData.set).not.toHaveBeenCalled();
+    expect(result.effects.pluginData).toMatchObject([
+      { namespace: "images", key: expect.any(String), value: { status: "failed" } },
+    ]);
   });
 
   it("returns a failed record when ctx.images.generate throws", async () => {

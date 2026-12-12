@@ -22,8 +22,7 @@ The image generator is an event-triggered background follower of
 
 It reads `prompt` / `promptMode` from the `image.generate.requested` event (or
 from the manual payload of a direct plugin-rpc call), checks that the
-`modelPresetId` slot resolves to an image model, writes a pending gallery
-record, and calls `ctx.images.generate()`. The framework's `dashscope-wan`
+`modelPresetId` slot resolves to an image model and calls `ctx.images.generate()`. The framework's `dashscope-wan`
 image wire submits and polls the DashScope task, converts the size separator,
 strips `negative_prompt` where a model rejects it, clamps `n`, and stores the
 result bytes in MediaStore. Each returned `MediaRef` becomes an `images`

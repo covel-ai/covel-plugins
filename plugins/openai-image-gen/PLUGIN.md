@@ -1,5 +1,5 @@
 ---
-version: 0.2.0
+version: 0.2.1
 covel: ">=0.0.54"
 displayName: Image Generation
 description: >-

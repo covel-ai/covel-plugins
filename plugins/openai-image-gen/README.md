@@ -34,6 +34,8 @@ openai-image-gen/
 
 Version 0.1.0 moves the package to the Covel 0.0.50 format: the runtimes are `runtimes/<id>/RUNTIME.md` with grouped fields, settings and UI specs are declared once in the root `contributes`, labels and UI text are English with Chinese translations in `locales/zh.yaml`, and the English prompt body has a Simplified Chinese variant in `RUNTIME.zh.md`. Plugin, runtime, tool and setting IDs are unchanged. After updating an installed copy, restart the backend and approve the plugin in your session as for a new installation.
 
+Version 0.2.1 fixes the first image staying pending after generation. Follow progress in Jobs. The gallery receives one final record per image. Existing records stay unchanged.
+
 Version 0.2.0 follows the Covel 0.0.54 contract: `prompt-generator` finishes through the host's `submit-output` tool (it calls the submission tool, then `submit-output` with `{}`) and has no private output schema; both runtimes use `schedule.background: true`; the gallery and job panels use the generic `MediaGallery` and `JobList` components. Plugin, runtime, tool and setting IDs, the `prompts` and `images` namespaces and stored gallery records are unchanged. Covel 0.0.53 and earlier do not load this version.
 
 ## Comparison with dashscope-image-gen
@@ -180,7 +182,7 @@ Fireworks uses model workflow endpoints with a different response shape, while f
 
 - `gpt-image-2` is the default OpenAI model. With third-party services, use a model ID actually offered by that service. `gpt-image-1` is deprecated and `dall-e-3` has been removed from the API, so they are no longer listed as alternatives. See [OpenAI GPT Image 2](https://developers.openai.com/api/docs/models/gpt-image-2).
 - The framework's `ctx.images.generate()` handles SSRF guards, baseUrl validation, and retries; the plugin does not implement these checks itself.
-- The gallery reads the `images` namespace. `ctx.images.generate()` persists bytes in MediaStore and returns `MediaRef[]`; the handler writes `ref` into `images.<imageId>`. A multi-image request writes the first image to `images.<imageId>` (replacing its pending record) and the others to `images.<imageId>-2`, `images.<imageId>-3`, …. Each image is also returned as an `assetGenerations[]` effect whose `meta.prompt` the story model reads in later turns where the picture appeared. SSE `plugin-data.changed` refreshes the gallery automatically, and the frontend resolves references through `<Media src={ref}>`.
+- The gallery reads the `images` namespace. `ctx.images.generate()` persists bytes in MediaStore and returns `MediaRef[]`; the handler writes `ref` into `images.<imageId>`. A multi-image request writes the first image to `images.<imageId>` and the others to `images.<imageId>-2`, `images.<imageId>-3`, …. Each image is also returned as an `assetGenerations[]` effect whose `meta.prompt` the story model reads in later turns where the picture appeared. SSE `plugin-data.changed` refreshes the gallery automatically, and the frontend resolves references through `<Media src={ref}>`.
 - **Credentials**: the plugin does not persist apiKey or baseUrl in settings.json. `ctx.images.generate()` resolves the framework slot using `modelPresetId`, just as dashscope-image-gen does.
 - The plugin adds no third-party HTTP SDK. Framework dependencies are managed in Covel's root workspace.
 

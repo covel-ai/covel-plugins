@@ -34,6 +34,8 @@ dashscope-image-gen/
 
 0.1.0 版把插件迁到 Covel 0.0.50 格式：runtime 改为 `runtimes/<id>/RUNTIME.md` 并使用分组字段；设置和 UI spec 只在根 `contributes` 声明一次；标签和界面文字写英文，中文译文放在 `locales/zh.yaml`；提示词正文以英文为准，简体中文变体在 `RUNTIME.zh.md`。插件、runtime、工具和设置的 ID 都不变。更新已安装的副本后，重启后端，并像新安装一样在会话中授权。
 
+0.2.1 版修复了首张图片生成后仍显示等待中的问题。生成进度可在任务面板查看，画廊只保存每张图片的最终结果。已有记录不受影响。
+
 0.2.0 版按 Covel 0.0.54 契约编写：`prompt-generator` 通过宿主的 `submit-output` 工具结束（先调用提交工具，再用 `{}` 调用 `submit-output`），不再带私有输出 schema；两个 runtime 都用 `schedule.background: true`；画廊和任务面板改用通用的 `MediaGallery`、`JobList` 组件。插件、runtime、工具和设置 ID，`prompts`、`images` 命名空间以及已存的画廊记录都不变。Covel 0.0.53 及更早版本不会加载此版本。
 
 ## 用途
@@ -189,7 +191,7 @@ pnpm --dir "$COVEL_REPO" test:runtime -- dashscope-image-gen/image-generator \
 
 - DashScope wan2.x 的 OSS 结果 URL 24h 后过期；`ctx.images.generate()` 内部把字节拉进框架的 `MediaStore` 并返回 `MediaRef`（`{ id, mime, size }`），永久内容寻址，画廊不会再出现 24h 后断图
 - handler 每张图同时返回一条 `assetGenerations[]` effect（`{ ref, modality: 'image', meta }`），由 kernel 作为 `asset.generate` proposal 提交，前端 `<Media>` / `AssetRender` 自动解析；`meta.prompt` 是之后回合里写故事的模型在图片位置读到的说明
-- 一次生成多张时，第一张写入 `images.<imageId>`（替换预写的 pending 记录），其余写入 `images.<imageId>-2`、`images.<imageId>-3`……
+- 一次生成多张时，第一张写入 `images.<imageId>`，其余写入 `images.<imageId>-2`、`images.<imageId>-3`……
 - `wan2.7-image` 系列模型不支持 `negative_prompt`，框架的 `dashscope-wan` wire 自动剥离并返回一条 warning（不会报错），warning 会附在 `_logs` 的 `image.generate.completed` 条目和对应 `images` 记录的 `warnings` 字段上
 - `image-json` 模式下 `prompt` 字段值是已经 stringify 的 JSON 字符串，DashScope 会把它当作 prompt 文本送入模型
 - 相同参数（`presetId` + `prompt` + `negativePrompt` + `size` + `quality` + `n` + `background`）重复调用会命中框架的 promptHash 去重缓存，不会重新发起 DashScope 任务；命中时记录带 `cached: true`
