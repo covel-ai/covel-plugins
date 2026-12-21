@@ -162,4 +162,19 @@ test("current-contract world manifests pass the download validator", () => {
   validateWorldPackage(files(manifest), { id: "lantern", version: "1.0.0" });
   assert.throws(() => validateWorldPackage(files(`id: other\n${current}`), { id: "lantern", version: "1.0.0" }), /differs/);
   assert.throws(() => validateWorldPackage(files(current.replace("defaultLocale: en-US\n", "")), { id: "lantern", version: "1.0.0" }), /defaultLocale/);
+
+  const v2 = "schemaVersion: 2\nname: Lantern\nsummary: An island\nversion: 2.0.0\ndefaultLocale: en-US\ncover: assets/cover.webp\n";
+  const v2Files = new Map([
+    ["world.yaml", Buffer.from(v2)],
+    ["WORLD.md", Buffer.from("# Lore")],
+    ["assets/cover.webp", Buffer.from("webp")],
+    ["assets/manifest.yaml", Buffer.from("assets:\n  - id: cover.webp\n    path: assets/cover.webp\n")],
+  ]);
+  validateWorldPackage(v2Files, { id: "lantern", version: "2.0.0" });
+  const missingAsset = new Map(v2Files);
+  missingAsset.set("assets/manifest.yaml", Buffer.from("assets:\n  - id: gone.webp\n    path: assets/gone.webp\n"));
+  assert.throws(() => validateWorldPackage(missingAsset, { id: "lantern", version: "2.0.0" }), /missing or unsafe/);
+  const unsafeAsset = new Map(v2Files);
+  unsafeAsset.set("assets/manifest.yaml", Buffer.from("assets:\n  - id: escape\n    path: ../secret.webp\n"));
+  assert.throws(() => validateWorldPackage(unsafeAsset, { id: "lantern", version: "2.0.0" }), /missing or unsafe/);
 });
