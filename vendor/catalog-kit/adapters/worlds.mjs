@@ -12,6 +12,8 @@ const encodedPath = (value) => value.split("/").map(encodeURIComponent).join("/"
 // Covel's world ID rule, bounded for catalog storage.
 const ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 const EDITION_FILE = /^(?:world\.(.+)\.yaml|WORLD\.(.+)\.md)$/;
+const V2_EDITION_FILE = /^locales\/([^/]+)\/(?:world\.yaml|WORLD\.md)$/;
+const V2_LOCALE_MANIFEST = /(?:^|\/)locales\/[^/]+\/world\.yaml$/;
 
 /** The pack a world starts with: the first `pack:` reference of its ordered `plugins` list. */
 const firstPack = (plugins) => Array.isArray(plugins) ? text(plugins.find((ref) => typeof ref === "string" && ref.startsWith("pack:"))?.slice(5), 200) : null;
@@ -25,15 +27,21 @@ export function worldId(manifest, packagePath, repoName) {
 }
 
 /** A world's editions, as Covel derives them: the default locale, then each
- * locale with a `world.<locale>.yaml` or `WORLD.<locale>.md` beside
- * `world.yaml`. A bare language of another edition is a misnamed
- * translation, not an edition. `supportedLocales` is no longer read. */
+ * locale with v2 `locales/<locale>/(world.yaml|WORLD.md)` or legacy sibling
+ * `world.<locale>.yaml` / `WORLD.<locale>.md` beside `world.yaml`. A bare
+ * language of another edition is a misnamed translation, not an edition.
+ * `supportedLocales` is no longer read. */
 export function worldLocales(files, prefix, defaultLocale) {
   const found = new Set();
   for (const name of files.keys()) {
-    if (!name.startsWith(prefix) || name.slice(prefix.length).includes("/")) continue;
-    const match = EDITION_FILE.exec(name.slice(prefix.length));
-    const locale = match?.[1] ?? match?.[2];
+    if (!name.startsWith(prefix)) continue;
+    const relative = name.slice(prefix.length);
+    const v2 = V2_EDITION_FILE.exec(relative);
+    let locale = v2?.[1];
+    if (!locale && !relative.includes("/")) {
+      const match = EDITION_FILE.exec(relative);
+      locale = match?.[1] ?? match?.[2];
+    }
     if (locale && LOCALE.test(locale) && locale !== defaultLocale) found.add(locale);
   }
   const all = [defaultLocale, ...found];
@@ -69,7 +77,7 @@ export function findWorlds(tree) {
     if (files.has(file.path)) throw new MetadataError("Duplicate Git file path");
     files.set(file.path, file);
   }
-  return [...files.keys()].filter((name) => /(^|\/)world\.yaml$/.test(name)).sort().map((manifestPath) => ({
+  return [...files.keys()].filter((name) => /(^|\/)world\.yaml$/.test(name) && !V2_LOCALE_MANIFEST.test(name)).sort().map((manifestPath) => ({
     manifestPath,
     path: manifestPath === "world.yaml" ? "" : manifestPath.slice(0, -"/world.yaml".length),
     files,
@@ -160,9 +168,11 @@ export async function extractWorlds({ repo, tree, read, config, discovery, commi
       continue;
     }
     const { entry, defaultLocale } = result;
+    const prefix = item.path ? `${item.path}/` : "";
     for (const locale of entry.locales.filter((locale) => locale !== defaultLocale)) {
-      const filename = item.manifestPath.replace(/world\.yaml$/, `world.${locale}.yaml`);
-      const file = item.files.get(filename);
+      const file =
+        item.files.get(`${prefix}locales/${locale}/world.yaml`) ??
+        item.files.get(`${prefix}world.${locale}.yaml`);
       if (!file) continue;
       try {
         const data = parseYaml(await read(file));

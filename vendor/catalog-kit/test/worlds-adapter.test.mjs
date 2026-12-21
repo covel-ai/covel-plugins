@@ -50,3 +50,24 @@ test("current-contract worlds derive id and editions from their files", async ()
   assert.equal(invalid.entries.find(e => e.path === "Bad_Dir").status, "pending");
   assert.match(invalid.issues.find(i => i.path === "Bad_Dir").message, /no valid world id/);
 });
+
+test("World Content v2 locales/<locale>/ overlays are discovered without indexing overlays as separate worlds", async () => {
+  const v2Manifest = "schemaVersion: 2\nname: Clockwork Market\nsummary: A v2 world\nversion: 2.0.0\ndefaultLocale: en-US\nplugins:\n  - pack:traditional-story\n";
+  const { entries, issues } = await extractWorlds(input({
+    "demo/world.yaml": v2Manifest,
+    "demo/WORLD.md": "# Lore",
+    "demo/locales/zh-CN/world.yaml": "name: 发条集市\nsummary: 双语世界\n",
+    "demo/locales/zh-CN/WORLD.md": "# 设定",
+    "demo/locales/ja/WORLD.md": "# 設定",
+    "demo/locales/en/WORLD.md": "# misnamed bare language",
+    "demo/content/lorebook.yaml": "- contract: lorebook@1\n  key: bell\n  value: {}\n",
+  }));
+  assert.equal(entries.length, 1);
+  assert.equal(issues.length, 0);
+  const world = entries[0];
+  assert.equal(world.status, "indexed");
+  assert.equal(world.id, "demo");
+  assert.deepEqual(world.locales, ["en-US", "ja", "zh-CN"]);
+  assert.deepEqual(world.translations["zh-CN"], { name: "发条集市", description: "双语世界" });
+  assert.equal(world.pluginPreset, "traditional-story");
+});

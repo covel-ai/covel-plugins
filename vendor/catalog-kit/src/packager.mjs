@@ -81,6 +81,11 @@ export function validateWorldPackage(files, entry) {
     if (!descriptor.sources || typeof descriptor.sources !== "object" || Array.isArray(descriptor.sources)) throw new MetadataError("Invalid world data descriptor");
     for (const source of Object.values(descriptor.sources)) requirePath(source?.path);
   }
+  if (files.has("assets/manifest.yaml")) {
+    const assetManifest = yamlObject(content("assets/manifest.yaml"));
+    if (!Array.isArray(assetManifest.assets)) throw new MetadataError("Invalid world asset manifest");
+    for (const asset of assetManifest.assets) requirePath(asset?.path);
+  }
 }
 
 /** No package-specific validator means no archive, rather than distributing a
