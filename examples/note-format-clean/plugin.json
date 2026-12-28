@@ -1,0 +1,21 @@
+{
+  "id": "covel.note-format-clean",
+  "version": "4.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "tags": ["tools", "authoring"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": [],
+  "title": {
+    "en": "Clean Note",
+    "zh": "笔记清理"
+  },
+  "summary": {
+    "en": "Trims line whitespace and excess blank lines while preserving paragraphs via note-format@1.",
+    "zh": "通过 note-format@1 契约去除每行首尾空白与多余空行，同时保留段落结构。"
+  }
+}

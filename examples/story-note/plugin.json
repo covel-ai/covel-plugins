@@ -1,0 +1,21 @@
+{
+  "id": "covel.story-note",
+  "version": "1.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "authoring",
+  "tags": ["authoring", "narrative"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": [],
+  "title": {
+    "en": "Story Note Example",
+    "zh": "叙事便签示例"
+  },
+  "summary": {
+    "en": "Adds a short narrator guidance note through facts@1 to demonstrate a minimal sandboxed Covel plugin.",
+    "zh": "通过 facts@1 向叙事者补充一条简短提示，演示最小的沙箱化 Covel 插件写法。"
+  }
+}

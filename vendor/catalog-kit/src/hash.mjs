@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 export const HASH_SCHEME = "covel-package-v1";
-export const PACKAGER_VERSION = "covel-zip-v1";
+export const PACKAGER_VERSION = "covel-zip-v2";
 export const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 export const safePath = (value) => typeof value === "string" && value.length <= 512 &&
   !/[\\\x00-\x1f\x7f]/.test(value) && value.split("/").every((part) => part && part !== "." && part !== "..");

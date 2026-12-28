@@ -1,0 +1,21 @@
+{
+  "id": "covel.note-format-outline",
+  "version": "4.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "tags": ["tools", "authoring"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": [],
+  "title": {
+    "en": "Outline Note",
+    "zh": "笔记大纲"
+  },
+  "summary": {
+    "en": "Turns nonblank lines into a plain-text bullet list without duplicate markers via note-format@1.",
+    "zh": "通过 note-format@1 契约将非空行整理为不重复前缀的纯文本项目符号列表。"
+  }
+}

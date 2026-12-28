@@ -34,7 +34,7 @@ export async function collectRemote({ get = createGitHubClient(), config, overri
   const excluded = new Set(Object.keys(config.excludeRepositories).map((name) => name.toLowerCase()));
   const names = [...new Set([...discovered, ...seeds].map((name) => name.toLowerCase()))].filter((name) => !excluded.has(name)).sort();
   const fetchedAt = now.toISOString();
-  const round = await collectRound({ names, config: { ...config, adapterVersion: 2, overrides }, checkpoint, now: () => fetchedAt,
+  const round = await collectRound({ names, config: { ...config, adapterVersion: 3, overrides }, checkpoint, now: () => fetchedAt,
     collect: async (name) => {
       const repo = await get(repositoryPath(name), { optional: true });
       if (!repo || repo.private !== false || repo.disabled) return null;
@@ -67,7 +67,7 @@ export async function collectRemote({ get = createGitHubClient(), config, overri
   let releaseRound;
   if (withReleases) {
     const { collectReleases } = await import("@covel/catalog-kit/releases");
-    releaseRound = await collectReleases({ get, repositories, entries: catalog.entries, checkpoint: releaseCheckpoint, config: { ...config, adapterVersion: 2 }, now,
+    releaseRound = await collectReleases({ get, repositories, entries: catalog.entries, checkpoint: releaseCheckpoint, config: { ...config, adapterVersion: 3 }, now,
       extractAtCommit: async (repo, commitSha) => {
         const base = repositoryPath(repo.full_name);
         const commit = await get(`${base}/commits/${commitSha}`, { immutable: true });

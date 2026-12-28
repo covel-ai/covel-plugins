@@ -14,7 +14,7 @@ export async function collectCatalog({ kind, config, overrides = [], get, checkp
   const seeds = new Set(config.seedRepositories.map((n) => n.toLowerCase()));
   const excluded = new Set(Object.keys(config.excludeRepositories ?? {}).map((n) => n.toLowerCase()));
   const names = [...new Set([...(await discoverRepositories(get, config.topics, { now })), ...seeds].map((n) => n.toLowerCase()))].filter((n) => !excluded.has(n)).sort();
-  const fetchedAt = now.toISOString(), roundConfig = { protocol: 1, kind, config, overrides };
+  const fetchedAt = now.toISOString(), roundConfig = { protocol: 2, kind, config, overrides };
   const parse = (repo, source, discovery) => extract({ repo, ...source, config, overrides, discovery, fetchedAt, read: (file) => readBlob(get, repositoryPath(repo.full_name), file) });
   const round = await collectRound({ names, config: roundConfig, checkpoint, now: () => new Date().toISOString(), collect: async (name) => {
     const repo = await get(repositoryPath(name), { optional: true });

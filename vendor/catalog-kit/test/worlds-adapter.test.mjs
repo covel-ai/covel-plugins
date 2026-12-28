@@ -1,52 +1,139 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { extractWorlds, parseYaml } from "../adapters/worlds.mjs";
-import { GitHubError } from "../src/github.mjs";
+import { extractWorlds, parseManifest } from "../adapters/worlds.mjs";
+import { GitHubError, MetadataError } from "../src/github.mjs";
 import { createCatalog } from "../src/schema.mjs";
 
-const manifest = 'schemaVersion: "1.0"\nid: demo\nname: Demo\nsummary: A fixture world\nversion: 1.0.0\ndefaultLocale: en-US\nsupportedLocales: [en-US]\n';
+const makeWorld = (extra = {}) => JSON.stringify({
+  version: "1.0.0",
+  covel: ">=0.1.0-0",
+  license: "MIT",
+  tags: ["mystery"],
+  title: { en: "Demo World", zh: "示例世界" },
+  summary: { en: "A fixture world.", zh: "一个测试世界。" },
+  main: "official.narrator",
+  plugins: ["official.narrator", "official.bookkeeper", "official.lore"],
+  settings: {
+    "official.narrator": { world: { file: { en: "world.en.md", zh: "world.zh.md" } } },
+  },
+  ...extra,
+});
+
 function input(extra = {}) {
-  const files = { "demo/world.yaml": manifest, "demo/WORLD.md": "# Lore", ...extra };
-  const tree = Object.entries(files).map(([path, bytes]) => ({ path, type: "blob", mode: "100644", sha: createHash("sha1").update(`blob ${Buffer.byteLength(bytes)}\0${bytes}`).digest("hex") }));
-  return { repo: { id: 42, owner: { id: 7, login: "author" }, name: "worlds", full_name: "author/worlds", default_branch: "main", private: false }, tree, read: async f => files[f.path], config: { officialRepositories: [], maxWorldsPerRepository: 100 }, discovery: "topic", commitSha: "a".repeat(40) };
+  const files = {
+    "demo/world.json": makeWorld(),
+    "demo/world.en.md": "# Lore\n",
+    "demo/world.zh.md": "# 设定\n",
+    ...extra,
+  };
+  const tree = Object.entries(files).map(([path, bytes]) => ({
+    path, type: "blob", mode: "100644", sha: createHash("sha1").update(`blob ${Buffer.byteLength(bytes)}\0${bytes}`).digest("hex"),
+  }));
+  return {
+    repo: { id: 42, owner: { id: 7, login: "author" }, name: "worlds", full_name: "author/worlds", default_branch: "main", private: false },
+    tree, read: async (f) => files[f.path],
+    config: { officialRepositories: [], maxWorldsPerRepository: 100 }, discovery: "topic", commitSha: "a".repeat(40),
+  };
 }
-test("shared worlds adapter preserves unknown compatibility and malformed siblings", async () => {
-  const { entries, issues } = await extractWorlds(input({ "broken/world.yaml": "id: [" }));
+
+test("indexes Covel 0.1+ world.json packs, derives locales and installer fields, and isolates broken siblings", async () => {
+  const { entries, issues } = await extractWorlds(input({ "broken/world.json": "{bad" }));
   assert.equal(entries.length, 2);
-  const valid = entries.find(e => e.path === "demo");
+  const valid = entries.find((e) => e.path === "demo");
   assert.equal(valid.status, "indexed");
-  assert.equal(valid.covelVersion, null);
-  assert.equal(valid.contentHash, null);
+  assert.equal(valid.id, "demo");
+  assert.equal(valid.name, "Demo World");
+  assert.deepEqual(valid.translations["zh-CN"], { name: "示例世界", description: "一个测试世界。" });
+  assert.deepEqual(valid.locales, ["en-US", "zh-CN"]);
+  assert.equal(valid.pluginPreset, "official.narrator");
+  assert.equal(valid.covelVersion, ">=0.1.0-0");
+  assert.equal(valid.github, "author/worlds");
+  assert.equal(valid.ref, "a".repeat(40));
   assert.equal(valid.official, false);
-  assert.equal(entries.find(e => e.path === "broken").status, "pending");
+  assert.equal(entries.find((e) => e.path === "broken").status, "pending");
   assert.equal(issues.length, 1);
   createCatalog({ kind: "worlds", entries, topics: ["covel-world", "covel-worlds"], issues });
 });
-test("worlds YAML errors stay distinct from operational errors", async () => {
-  for (const yaml of ["a: &loop [*loop]", "a: 1\na: 2", "[1, 2]"]) assert.throws(() => parseYaml(yaml));
+
+test("validates referenced world files, theme pairs, extensions, and directory IDs", async () => {
+  const missingFile = await extractWorlds(input({ "demo/world.json": makeWorld({ cover: "missing.webp" }) }));
+  assert.equal(missingFile.entries[0].status, "pending");
+  assert.ok(missingFile.entries[0].problems.includes("missing-file"));
+
+  const unsafeCover = await extractWorlds(input({ "demo/world.json": makeWorld({ cover: "../secret.png" }) }));
+  assert.equal(unsafeCover.entries[0].status, "pending");
+  assert.deepEqual(unsafeCover.entries[0].problems, ["invalid-manifest"]);
+
+  const badTheme = await extractWorlds(input({ "demo/theme.json": JSON.stringify({ title: { en: "Dark" } }) }));
+  assert.equal(badTheme.entries[0].status, "pending");
+  assert.deepEqual(badTheme.entries[0].problems, ["invalid-manifest"]);
+
+  // Strict rc1 structural rejections: bad extension plugins, cast missing name, non-object plugin settings,
+  // reserved theme id, empty/extra file refs, invalid companion theme.json, and companion plugin missing index.ts.
+  for (const overrides of [
+    { "demo/world.json": JSON.stringify({ version: "1.0.0", extends: "mistport", title: { en: "Ext" }, plugins: 5 }) },
+    { "demo/world.json": makeWorld({ cast: [{ image: "a.png" }] }), "demo/a.png": "img" },
+    { "demo/world.json": makeWorld({ settings: { x: 4 } }) },
+    { "demo/world.json": makeWorld({ theme: "follow" }) },
+    { "demo/world.json": makeWorld({ settings: { "official.narrator": { world: { file: {} } } } }) },
+    { "demo/world.json": makeWorld({ settings: { "official.narrator": { world: { file: { en: "world.en.md" }, extra: 1 } } } }) },
+    { "demo/theme.json": "{}", "demo/theme.css": "body{}" },
+    { "demo/theme.json": JSON.stringify({ title: { en: "Dark" }, settings: { foo: 3 } }), "demo/theme.css": "body{}" },
+    { "demo/theme.json": JSON.stringify({ title: { en: "Dark" }, settings: { accent: { type: ["color"], label: { en: "Accent" }, cssVar: "--theme-accent", default: "#123" } } }), "demo/theme.css": "body{}" },
+    { "demo/world.json": makeWorld({ themeSettings: { foo: {} } }) },
+    { "demo/world.json": `\uFEFF${makeWorld()}` },
+    { "demo/plugin.json": JSON.stringify({ id: "author.helper", title: { en: "H" }, summary: { en: "S" } }) },
+    { "demo/plugin.json": JSON.stringify({ id: "author.helper", title: { en: "H" }, summary: { en: "S" }, uses: ["bad"] }), "demo/index.ts": "export default {};" },
+  ]) {
+    const res = await extractWorlds(input(overrides));
+    assert.equal(res.entries[0].status, "pending");
+    assert.deepEqual(res.entries[0].problems, ["invalid-manifest"]);
+  }
+  const validThemed = await extractWorlds(input({
+    "demo/world.json": makeWorld({ themeSettings: { glow: true, accent: "#12ab34" } }),
+    "demo/theme.json": JSON.stringify({
+      title: { en: "Dark" },
+      settings: {
+        glow: { type: "boolean", label: { en: "Glow" }, attr: "data-theme-glow", default: true },
+        accent: { type: "color", label: { en: "Accent" }, cssVar: "--theme-accent", default: "#12ab34" },
+      },
+    }),
+    "demo/theme.css": "body{}",
+  }));
+  assert.equal(validThemed.entries[0].status, "indexed");
+
+  const ext = await extractWorlds(input({
+    "ext/world.json": JSON.stringify({
+      version: "1.0.0",
+      extends: "mistport",
+      title: { en: "Harbor Epilogue" },
+      summary: { en: "Extra chapter." },
+      settings: {},
+    }),
+  }));
+  const extEntry = ext.entries.find((e) => e.path === "ext");
+  assert.equal(extEntry.status, "indexed");
+  assert.equal(extEntry.pluginPreset, "extends:mistport");
+
+  const invalidDir = await extractWorlds(input({ "Bad_Dir/world.json": makeWorld(), "Bad_Dir/world.en.md": "#", "Bad_Dir/world.zh.md": "#" }));
+  assert.equal(invalidDir.entries.find((e) => e.path === "Bad_Dir").status, "pending");
+
+  assert.throws(() => parseManifest("[1, 2]"), MetadataError);
   await assert.rejects(extractWorlds({ ...input(), read: async () => { throw new GitHubError("API failure", 503); } }), GitHubError);
 });
 
-// Covel 0.0.52+ worlds: no schemaVersion, no supportedLocales (editions come from
-// files), and an id that defaults to the directory name.
-const current = "name: Current\nsummary: A current-contract world\nversion: 1.0.0\ndefaultLocale: en-US\nplugins:\n  - pack:traditional-story\n  - plugin:dice-check\n";
-test("current-contract worlds derive id and editions from their files", async () => {
-  const { entries } = await extractWorlds(input({
-    "demo/world.yaml": current, "demo/world.zh-CN.yaml": "name: 当前\nsummary: 当前契约\n", "demo/WORLD.ja.md": "# ja",
-    "demo/WORLD.en.md": "# misnamed", "demo/data/world.fr-FR.yaml": "name: nested",
-  }));
-  const world = entries[0];
-  assert.equal(world.status, "indexed"); assert.equal(world.id, "demo");
-  assert.deepEqual(world.locales, ["en-US", "ja", "zh-CN"]);
-  assert.deepEqual(world.translations["zh-CN"], { name: "当前", description: "当前契约" });
-  assert.equal(world.pluginPreset, "traditional-story");
-  // Legacy fields are ignored, not required; a written id still wins.
-  const legacy = (await extractWorlds(input())).entries[0];
-  assert.equal(legacy.status, "indexed"); assert.deepEqual(legacy.locales, ["en-US"]);
-  const named = (await extractWorlds(input({ "demo/world.yaml": `id: other\n${current}` }))).entries[0];
-  assert.equal(named.id, "other");
-  const invalid = await extractWorlds(input({ "Bad_Dir/world.yaml": current, "Bad_Dir/WORLD.md": "#" }));
-  assert.equal(invalid.entries.find(e => e.path === "Bad_Dir").status, "pending");
-  assert.match(invalid.issues.find(i => i.path === "Bad_Dir").message, /no valid world id/);
+test("legacy world.yaml repositories are not indexed as Covel 0.1+ worlds", async () => {
+  const legacyOnly = {
+    repo: input().repo,
+    tree: [{ path: "lantern/world.yaml", type: "blob", mode: "100644", sha: "1".repeat(40) }],
+    read: async () => "name: Old\nversion: 1.0.0\n",
+    config: { officialRepositories: [], maxWorldsPerRepository: 100 },
+    discovery: "topic",
+    commitSha: "a".repeat(40),
+  };
+  const { entries } = await extractWorlds(legacyOnly);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].status, "pending");
+  assert.deepEqual(entries[0].problems, ["missing-manifest"]);
 });

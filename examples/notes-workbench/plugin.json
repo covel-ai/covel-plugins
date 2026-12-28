@@ -1,0 +1,21 @@
+{
+  "id": "covel.notes-workbench",
+  "version": "4.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "tags": ["tools", "authoring"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": ["note-format@1"],
+  "title": {
+    "en": "Notes Workbench",
+    "zh": "记录工作台"
+  },
+  "summary": {
+    "en": "Save session notes in the panel and optionally format them through any active note-format@1 plugin.",
+    "zh": "在侧栏保存会话笔记，并可发现和调用任意已启用的 note-format@1 格式化插件。"
+  }
+}

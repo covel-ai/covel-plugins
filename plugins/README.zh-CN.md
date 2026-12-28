@@ -1,14 +1,24 @@
-# 官方社区插件
+# 官方插件目录（`plugins/`）
 
 [English](README.md) · **简体中文**
 
-这些可选功能由 Covel 官方维护，通过社区安装流程安装和授权，不再随 Covel 主仓内置分发。
+从 Covel `0.1.0-rc1` 起，外部插件统一运行在零网络的 QuickJS 沙箱（`plugin.json` + `index.ts`）中，而图像生成（`image@1`）、语音合成（`speech@1`）与语音转写（`transcribe@1`）已内置到主仓核心的 `official.media-models`。
 
-| 插件                                              | 用途                | 示例重点                                     |
-| ------------------------------------------------- | ------------------- | -------------------------------------------- |
-| [DashScope Images](dashscope-image-gen/README.zh-CN.md) | 万相剧情插图        | 多 runtime、工具事件、后台生成、图片下载权限 |
-| [OpenAI Images](openai-image-gen/README.zh-CN.md)       | OpenAI 兼容剧情插图 | 统一图像管线、设置、持久化画廊               |
-| [OpenAI Codex](openai-codex/README.zh-CN.md)           | ChatGPT 订阅 Codex 模型 | `provider.source@1`、OAuth PKCE / 回调粘贴 / 设备码 / `auth.json` 导入、多账号切换 |
-| [MiMo TTS](mimo-tts/README.zh-CN.md)                    | 自动和手动朗读      | 自定义 speech wire、后台回合任务、音轨 UI    |
+因此，早期版本中依赖宿主 Node 环境与网络请求的四个旧插件已从本目录移除：
 
-开发示例还包括 [Jev 选项推荐](../examples/jev-choice-demo/README.zh-CN.md)、[Story Note](../examples/story-note/README.zh-CN.md)，以及三插件组合的[记录工作台](../examples/notes-workbench/README.zh-CN.md)。独立的[笔记清理](../examples/note-format-clean/README.zh-CN.md)和[笔记大纲](../examples/note-format-outline/README.zh-CN.md)展示服务发现。安装链接与兼容状态见[根 README](../README.zh-CN.md)的生成表格。
+- `dashscope-image-gen` — 已由内置 `official.media-models` 替代
+- `openai-image-gen` — 已由内置 `official.media-models` 替代
+- `mimo-tts` — 已由内置 `official.media-models`（`speech@1`）替代
+- `openai-codex` — 模型认证与传输已统一由 Covel 宿主模型配置管理
+
+后续官方维护的可选纯逻辑玩法或主题插件将按 `plugin.json` + `index.ts` 沙箱格式放入本目录。
+
+当前适配 Covel `0.1+` 的可运行示例见 [`examples/`](../examples/)：
+
+| 示例 | 插件 ID | 演示重点 |
+| --- | --- | --- |
+| [叙事便签](../examples/story-note/README.zh-CN.md) | `covel.story-note` | 最小 `facts@1` 插件、多语言 `texts/` 与玩家可编辑设置 |
+| [记录工作台](../examples/notes-workbench/README.zh-CN.md) | `covel.notes-workbench` | `view@1` 表单与卡片、`appendOnly` 状态与 `every(note-format@1)` 契约发现 |
+| [笔记清理](../examples/note-format-clean/README.zh-CN.md) | `covel.note-format-clean` | 自定义契约（`note-format@1`）提供者：清理空白与空行 |
+| [笔记大纲](../examples/note-format-outline/README.zh-CN.md) | `covel.note-format-outline` | 自定义契约（`note-format@1`）提供者：整理项目符号列表 |
+| [选项推荐](../examples/jev-choice-demo/README.zh-CN.md) | `covel.jev-choice-demo` | `after@1` 回合钩子 + `agent@1/judge` 语义评估 + `view@1` 推荐卡片 |

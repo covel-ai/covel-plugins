@@ -1,77 +1,68 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
-import os from "node:os";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-async function modules(dir) {
-  const files = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (["node_modules", "tests"].includes(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...(await modules(full)));
-    else if (entry.name.endsWith(".js")) files.push(full);
-  }
-  return files;
-}
-
-for (const folder of [
+const MAX_SANDBOX_BYTES = 1_000_000;
+const FORBIDDEN_IMPORT = /\bfrom\s+["'](?:node:|fs|path|http|https|net|child_process|os|url|crypto|worker_threads)/;
+const EXAMPLES = [
   "examples/story-note",
   "examples/jev-choice-demo",
   "examples/notes-workbench",
   "examples/note-format-clean",
   "examples/note-format-outline",
-  "plugins/dashscope-image-gen",
-  "plugins/openai-codex",
-  "plugins/openai-image-gen",
-  "plugins/mimo-tts",
-]) {
-  test(`${folder} runs outside the workspace without dependency installation`, async () => {
-    const scratch = await mkdtemp(
-      path.join(os.tmpdir(), "covel-official-plugin-"),
-    );
-    try {
-      const dest = path.join(scratch, "plugin");
-      await cp(path.join(root, folder), dest, {
-        recursive: true,
-        filter: (source) => !source.split(path.sep).includes("node_modules"),
-      });
-      const pkg = JSON.parse(
-        await readFile(path.join(dest, "package.json"), "utf8"),
-      );
-      for (const field of [
-        "dependencies",
-        "optionalDependencies",
-        "peerDependencies",
-      ]) {
-        assert.equal(Object.keys(pkg[field] ?? {}).length, 0, field);
+];
+
+async function collectFiles(dir, prefix = "") {
+  const out = [];
+  for (const entry of await readdir(path.join(dir, prefix), { withFileTypes: true })) {
+    if (["node_modules", ".git"].includes(entry.name)) continue;
+    const rel = prefix ? path.posix.join(prefix, entry.name) : entry.name;
+    if (entry.isDirectory()) out.push(...(await collectFiles(dir, rel)));
+    else if (entry.isFile()) out.push(rel);
+  }
+  return out;
+}
+
+for (const folder of EXAMPLES) {
+  test(`${folder} follows Covel 0.1+ sandboxed plugin layout`, async () => {
+    const dir = path.join(root, folder);
+    const files = await collectFiles(dir);
+    assert.ok(!files.includes("PLUGIN.md"), "legacy PLUGIN.md must be removed");
+    assert.ok(!files.includes("package.json"), "sandbox plugins should not carry runtime package.json");
+    assert.ok(files.includes("plugin.json"), "plugin.json is required");
+    assert.ok(files.includes("index.ts"), "index.ts is required");
+    assert.ok(files.includes("texts/en/texts.json"), "English texts.json is required");
+    assert.ok(files.includes("texts/zh/texts.json"), "Chinese texts.json is required");
+    assert.ok(files.includes("README.md"), "README.md is required");
+    assert.ok(files.includes("README.zh-CN.md"), "README.zh-CN.md is required");
+    assert.ok((await readFile(path.join(dir, "LICENSE"), "utf8")).includes("MIT"));
+
+    const manifest = JSON.parse(await readFile(path.join(dir, "plugin.json"), "utf8"));
+    assert.match(manifest.id, /^[a-z0-9-]+\.[a-z0-9-]+$/);
+    assert.ok(!manifest.id.startsWith("official."));
+    assert.equal(manifest.covel, ">=0.1.0-0");
+    assert.equal(manifest.license, "MIT");
+    assert.ok(manifest.title?.en && manifest.title?.zh);
+    assert.ok(manifest.summary?.en && manifest.summary?.zh);
+    assert.ok(Array.isArray(manifest.uses));
+
+    const enTexts = JSON.parse(await readFile(path.join(dir, "texts/en/texts.json"), "utf8"));
+    const zhTexts = JSON.parse(await readFile(path.join(dir, "texts/zh/texts.json"), "utf8"));
+    assert.deepEqual(Object.keys(zhTexts).sort(), Object.keys(enTexts).sort(), "en and zh text keys must match");
+
+    let sandboxBytes = 0;
+    for (const rel of files) {
+      if (!/\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/.test(rel)) continue;
+      const info = await stat(path.join(dir, rel));
+      sandboxBytes += info.size;
+      if (/\.[cm]?[jt]s$/.test(rel)) {
+        const source = await readFile(path.join(dir, rel), "utf8");
+        assert.ok(!FORBIDDEN_IMPORT.test(source), `${rel} must not import Node APIs`);
       }
-      assert.ok(
-        (await readFile(path.join(dest, "LICENSE"), "utf8")).includes("MIT"),
-      );
-      // A separate process catches bare imports that accidentally resolve through the developer checkout.
-      const files = await modules(dest);
-      assert.ok(files.length > 0);
-      const run = spawnSync(
-        process.execPath,
-        [
-          "--input-type=module",
-          "-e",
-          'import { pathToFileURL } from "node:url"; for (const file of process.argv.slice(1)) await import(pathToFileURL(file));',
-          ...files,
-        ],
-        { cwd: scratch, encoding: "utf8", timeout: 15000 },
-      );
-      assert.equal(
-        run.status,
-        0,
-        run.stderr || String(run.error ?? "Import failed"),
-      );
-    } finally {
-      await rm(scratch, { recursive: true, force: true });
     }
+    assert.ok(sandboxBytes > 0 && sandboxBytes <= MAX_SANDBOX_BYTES);
   });
 }

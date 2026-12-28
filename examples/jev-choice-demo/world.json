@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Choice Advisor Demo",
+    "zh": "选项推荐演示"
+  },
+  "summary": {
+    "en": "Minimal smoke world for covel.jev-choice-demo.",
+    "zh": "用于校验 covel.jev-choice-demo 的最小演示世界。"
+  },
+  "main": "official.narrator",
+  "plugins": ["official.narrator", "official.guide", "official.agent", "covel.jev-choice-demo"],
+  "settings": {
+    "official.narrator": {
+      "world": "Two corridors fork beneath an old watchtower."
+    }
+  }
+}

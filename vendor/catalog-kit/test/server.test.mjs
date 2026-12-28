@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { createCatalogServer, CatalogStore } from "../src/server.mjs";
-import { sha256 } from "../src/hash.mjs";
+import { PACKAGER_VERSION, sha256 } from "../src/hash.mjs";
 import { entry, catalog, policy, time } from "./fixtures.mjs";
 
 async function fixture(t, options = {}) {
@@ -12,7 +12,7 @@ async function fixture(t, options = {}) {
   const store = new CatalogStore(":memory:", { now: () => Date.parse(time) });
   store.publishPolicy(policy()); const e = store.publish(catalog()).entries[0];
   const bytes = Buffer.from("a fixture archive payload"), digest = sha256(bytes);
-  const artifact = { artifactSha256: digest, contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion: "covel-zip-v1", size: bytes.length, filename: "demo.zip", storageKey: `${digest}.zip` };
+  const artifact = { artifactSha256: digest, contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion: PACKAGER_VERSION, size: bytes.length, filename: "demo.zip", storageKey: `${digest}.zip` };
   await writeFile(path.join(cacheDir, artifact.storageKey), bytes);
   const server = createCatalogServer({ store, cacheDir, publicUrl: "http://127.0.0.1", packager: { prepare: async () => { if (options.duringPrepare) options.duringPrepare(store); return artifact; } }, get: async () => ({ id: 42, private: false, owner: { id: 7 } }), ...options });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -51,10 +51,10 @@ test("idempotent retry after packager upgrade returns the exact old ticket artif
   const input = { key: e.key, revisionId: e.revisionId, idempotencyKey: "upgrade-request-00001" };
   const first = await (await post("/v1/downloads", input)).json();
   const previousSha = artifact.artifactSha256;
-  artifact.packagerVersion = "covel-zip-v2"; artifact.artifactSha256 = "f".repeat(64);
+  artifact.packagerVersion = "covel-zip-v3"; artifact.artifactSha256 = "f".repeat(64);
   const retry = await (await post("/v1/downloads", input)).json();
   assert.equal(retry.url, first.url); assert.equal(retry.artifact.artifactSha256, previousSha);
-  assert.equal(retry.artifact.packagerVersion, "covel-zip-v1");
+  assert.equal(retry.artifact.packagerVersion, PACKAGER_VERSION);
   store.publishPolicy(policy([{ id: "old-archive", artifactSha256: previousSha, reason: "Old archive withdrawn", createdAt: time }], { sequence: 2, version: "2" }));
   assert.equal((await post("/v1/downloads", input)).status, 410);
   assert.equal(store.detail(e.key).downloadRequests, 1);

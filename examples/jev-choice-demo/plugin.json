@@ -1,0 +1,21 @@
+{
+  "id": "covel.jev-choice-demo",
+  "version": "1.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "tags": ["tools", "authoring", "narrative"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": ["agent@1", "view@1"],
+  "title": {
+    "en": "Choice Advisor Demo",
+    "zh": "选项推荐示例"
+  },
+  "summary": {
+    "en": "Evaluates active suggested actions through agent@1/judge and displays a non-binding recommendation card in the panel.",
+    "zh": "通过 agent@1/judge 评估当前建议行动，并在侧栏展示非强制的推荐卡片。"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Outline Note Demo",
+    "zh": "笔记大纲演示"
+  },
+  "summary": {
+    "en": "Minimal smoke world for covel.note-format-outline.",
+    "zh": "用于校验 covel.note-format-outline 的最小演示世界。"
+  },
+  "main": "official.narrator",
+  "plugins": ["official.narrator", "covel.note-format-outline"],
+  "settings": {
+    "official.narrator": {
+      "world": "You outline clues on an index card."
+    }
+  }
+}

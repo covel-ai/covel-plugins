@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Clean Note Demo",
+    "zh": "笔记清理演示"
+  },
+  "summary": {
+    "en": "Minimal smoke world for covel.note-format-clean.",
+    "zh": "用于校验 covel.note-format-clean 的最小演示世界。"
+  },
+  "main": "official.narrator",
+  "plugins": ["official.narrator", "covel.note-format-clean"],
+  "settings": {
+    "official.narrator": {
+      "world": "You organize field notes by a desk lamp."
+    }
+  }
+}

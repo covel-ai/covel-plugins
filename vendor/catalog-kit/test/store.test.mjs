@@ -8,7 +8,8 @@ import { entry, catalog, policy, time } from "./fixtures.mjs";
 
 const base = Date.parse(time);
 const stamp = (n) => new Date(base + n * 1000).toISOString();
-const artifact = (n = "a", packagerVersion = "covel-zip-v1") => ({ artifactSha256: n.repeat(64), contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion, size: 100, filename: "demo.zip", storageKey: `${n.repeat(64)}.zip` });
+import { PACKAGER_VERSION } from "../src/hash.mjs";
+const artifact = (n = "a", packagerVersion = PACKAGER_VERSION) => ({ artifactSha256: n.repeat(64), contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion, size: 100, filename: "demo.zip", storageKey: `${n.repeat(64)}.zip` });
 function setup(t, filename = ":memory:") { let now = base; const store = new CatalogStore(filename, { now: () => now }); store.publishPolicy(policy()); t.after(() => store.close()); return { store, tick: (n = 1) => { now = base + n * 1000; } }; }
 
 test("atomic snapshots isolate kinds and preserve prior publication on invalid/stale/empty inputs", (t) => {
@@ -55,7 +56,7 @@ test("branch observations can change names without inventing a new content revis
   const first = store.publish(catalog()).entries[0]; store.saveArtifact(first.revisionId, artifact());
   tick(); const e = store.publish(catalog([entry({ sourceRef: { type: "branch", name: "develop" }, commitSha: "c".repeat(40) })], { generatedAt: stamp(1) })).entries[0];
   assert.equal(e.revisionId, first.revisionId);
-  const result = store.checkUpdate({ entryKey: e.key, revisionId: e.revisionId, hashScheme: "covel-package-v1", artifactSha256: artifact().artifactSha256, contentHash: artifact().contentHash, sourceRef: e.sourceRef, updatePolicy: "branch" }, { hostVersion: "0.0.51", contractsVerified: true });
+  const result = store.checkUpdate({ entryKey: e.key, revisionId: e.revisionId, hashScheme: "covel-package-v1", artifactSha256: artifact().artifactSha256, contentHash: artifact().contentHash, sourceRef: e.sourceRef, updatePolicy: "branch" }, { hostVersion: "0.1.0-rc1", contractsVerified: true });
   assert.equal(result.state, "current");
   assert.ok(store.versions(e.key)[0].observations.some((o) => o.sourceRef.name === "develop"));
   tick(2); store.publish(catalog([entry({ status: "archived" })], { generatedAt: stamp(2) }));
@@ -80,7 +81,7 @@ test("unarchiving a revalidated revision restores downloads without rewriting hi
   assert.equal(store.redeem(ticket.token).revision.revisionId, revisionId);
   const lock = { entryKey: key, revisionId, hashScheme: a.hashScheme, artifactSha256: a.artifactSha256,
     contentHash: a.contentHash, sourceRef: current.sourceRef, updatePolicy: "branch" };
-  assert.equal(store.checkUpdate(lock, { hostVersion: "0.0.58", contractsVerified: true }).state, "current");
+  assert.equal(store.checkUpdate(lock, { hostVersion: "0.1.0-rc1", contractsVerified: true }).state, "current");
   const record = store.db.prepare("SELECT data FROM revisions WHERE id=?").get(revisionId);
   assert.equal(JSON.parse(record.data).entry.status, "archived");
   tick(2);
@@ -133,7 +134,7 @@ test("version-only revocation permits other revisions; repacking preserves old a
   const { store, tick } = setup(t);
   const first = store.publish(catalog()).entries[0];
   store.saveArtifact(first.revisionId, artifact());
-  store.saveArtifact(first.revisionId, artifact("b", "covel-zip-v2"));
+  store.saveArtifact(first.revisionId, artifact("b", "covel-zip-v3"));
   assert.throws(() => store.saveArtifact(first.revisionId, artifact("c")), /already exists/);
   tick(); const next = store.publish(catalog([entry({ commitSha: "e".repeat(40), sourceTreeHash: "f".repeat(64) })], { generatedAt: stamp(1) })).entries[0];
   store.publishPolicy(policy([{ id: "bad-new", repositoryId: 42, commitSha: next.commitSha, reason: "new regression", createdAt: time }], { sequence: 2, version: "2" }));
@@ -151,7 +152,7 @@ test("install lock requires verified artifacts/context; SemVer ignores build met
   assert.equal(store.checkUpdate(lock).state, "unknown");
   tick(); const next = store.publish(catalog([entry({ version: "1.0.0+two", commitSha: "d".repeat(40), sourceTreeHash: "e".repeat(64), sourceRef: { type: "tag", name: "v2" } })], { generatedAt: stamp(1) })).entries[0];
   store.saveArtifact(next.revisionId, artifact("b"));
-  assert.equal(store.checkUpdate(lock, { hostVersion: "0.0.51", contractsVerified: true }).state, "current");
+  assert.equal(store.checkUpdate(lock, { hostVersion: "0.1.0-rc1", contractsVerified: true }).state, "current");
   assert.equal(store.checkUpdate(lock, { locallyModified: true }).state, "blocked");
 });
 

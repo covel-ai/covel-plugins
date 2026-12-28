@@ -2,11 +2,20 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm, lstat } from "node:fs/promises";
 import path from "node:path";
 import { zip } from "fflate";
-import { parseDocument } from "yaml";
+import { parseManifest as parseWorldManifest, validateThemeManifest, validateWorldStructure } from "../adapters/worlds.mjs";
+import { parseJsonObject, validateCovelPluginManifest, validatePluginSandboxBytes } from "../adapters/plugins.mjs";
 import { fingerprintFiles, fingerprintTree, HASH_SCHEME, PACKAGER_VERSION, safePath, sha256 } from "./hash.mjs";
 import { GitHubError, MetadataError } from "./github.mjs";
 
-export const PACKAGING_LIMITS = Object.freeze({ maxFiles: 2000, maxUnpackedBytes: 200 * 1024 * 1024, maxZipBytes: 20 * 1024 * 1024 });
+/** Aligned with Covel 0.1+ ZIP installer limits (`cli/zip.ts`). */
+export const PACKAGING_LIMITS = Object.freeze({
+  maxFiles: 500,
+  maxFileBytes: 10 * 1024 * 1024,
+  maxUnpackedBytes: 25 * 1024 * 1024,
+  maxZipBytes: 20 * 1024 * 1024,
+});
+const MAX_ARCHIVE_PATH_LEN = 240;
+const MAX_ARCHIVE_PATH_DEPTH = 16;
 const canonicalRef = (value) => typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
 
 function packageFiles(tree, packagePath, limits) {
@@ -17,10 +26,11 @@ function packageFiles(tree, packagePath, limits) {
   for (const file of tree) {
     if (!file.path.startsWith(prefix) || file.type === "tree") continue;
     const relative = file.path.slice(prefix.length);
-    // A Git path can be valid on Linux but unsafe when imported on Windows.
-    if (!safePath(relative) || relative.split("/").some((part) => /[<>:"|?*]/.test(part) || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) throw new MetadataError("Archive contains an unsafe or nonportable path");
+    // A Git path can be valid on Linux but unsafe when imported on Windows or rejected by Covel's ZIP parser.
+    if (!safePath(relative) || relative.length > MAX_ARCHIVE_PATH_LEN || relative.split("/").length > MAX_ARCHIVE_PATH_DEPTH || relative.split("/").some((part) => /[<>:"|?*]/.test(part) || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) throw new MetadataError("Archive contains an unsafe or nonportable path");
     if (file.type !== "blob" || !/^100(644|755)$/.test(file.mode) || !canonicalRef(file.sha)) throw new MetadataError("Archives cannot contain symlinks or submodules");
     if (!Number.isSafeInteger(file.size) || file.size < 0) throw new MetadataError("Git file is missing a valid size");
+    if (file.size > limits.maxFileBytes) throw new MetadataError("Package exceeds archive file or byte limits");
     if (files.has(relative)) throw new MetadataError("Archive contains duplicate paths");
     files.set(relative, file);
     total += file.size;
@@ -49,37 +59,36 @@ async function bytesFor(get, repository, file, limits) {
   const encoded = blob.content.replace(/\s/g, "");
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) throw new MetadataError("Invalid blob base64");
   const data = Buffer.from(encoded, "base64");
-  if (data.length !== file.size || data.length > limits.maxUnpackedBytes) throw new MetadataError("Git blob byte size does not match its tree");
+  if (data.length !== file.size || data.length > limits.maxFileBytes || data.length > limits.maxUnpackedBytes) throw new MetadataError("Git blob byte size does not match its tree");
   const objectHash = createHash(file.sha.length === 64 ? "sha256" : "sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
   if (objectHash !== file.sha) throw new MetadataError("Git blob content hash does not match its tree");
   return data;
 }
 
-function yamlObject(bytes) {
-  if (!bytes || bytes.byteLength > 256 * 1024) throw new MetadataError("World manifest is missing or oversized");
-  const document = parseDocument(Buffer.from(bytes).toString("utf8"), { uniqueKeys: true });
-  if (document.errors.length || document.warnings.length) throw new MetadataError("Invalid world YAML");
-  let object;
-  try { object = document.toJS({ maxAliasCount: 20 }); }
-  catch { throw new MetadataError("Invalid world YAML aliases"); }
-  if (!object || typeof object !== "object" || Array.isArray(object)) throw new MetadataError("Invalid world manifest object");
-  return object;
-}
-
 export function validateWorldPackage(files, entry) {
   const content = (name) => { const value = files.get(name); return value instanceof Uint8Array ? value : value?.data; };
-  const manifest = yamlObject(content("world.yaml"));
-  if ((manifest.id ?? entry.id) !== entry.id || manifest.version !== entry.version || typeof manifest.name !== "string" || typeof manifest.summary !== "string") throw new MetadataError("World manifest differs from its indexed revision");
-  if (!content("WORLD.md")) throw new MetadataError("World package is missing WORLD.md at ZIP root");
-  if (typeof manifest.defaultLocale !== "string" || !manifest.defaultLocale.trim()) throw new MetadataError("World package has no defaultLocale");
-  const requirePath = (filename) => {
-    if (!safePath(filename) || !files.has(filename)) throw new MetadataError("World references a missing or unsafe package file");
+  const textOf = (name) => {
+    const raw = content(name);
+    if (!raw) throw new MetadataError(`Missing ${name} at ZIP root`);
+    return Buffer.from(raw).toString("utf8");
   };
-  for (const field of ["cover", "themeMusic", "worldData"]) if (manifest[field] !== undefined) requirePath(manifest[field]);
-  if (manifest.worldData) {
-    const descriptor = yamlObject(content(manifest.worldData));
-    if (!descriptor.sources || typeof descriptor.sources !== "object" || Array.isArray(descriptor.sources)) throw new MetadataError("Invalid world data descriptor");
-    for (const source of Object.values(descriptor.sources)) requirePath(source?.path);
+  if (files.has("world.yaml") && !files.has("world.json")) throw new MetadataError("Legacy world.yaml packages are no longer supported");
+  const hasFile = (rel) => files.has(rel);
+  const manifest = parseWorldManifest(textOf("world.json"));
+  if ((manifest.id ?? entry.id) !== entry.id || manifest.version !== entry.version) {
+    throw new MetadataError("World manifest differs from its indexed revision");
+  }
+  const { problems } = validateWorldStructure(manifest, hasFile);
+  if (problems.length) throw new MetadataError(`World package failed validation: ${problems.join(", ")}`);
+  if (hasFile("theme.json")) validateThemeManifest(textOf("theme.json"), hasFile);
+  if (hasFile("plugin.json")) {
+    const pkg = hasFile("package.json") ? parseJsonObject(textOf("package.json"), "package.json") : null;
+    const companion = validateCovelPluginManifest(parseJsonObject(textOf("plugin.json"), "plugin.json"), pkg, hasFile);
+    if (companion.problems.length) throw new MetadataError(`Companion plugin.json failed validation: ${companion.problems.join(", ")}`);
+    validatePluginSandboxBytes(files);
+  }
+  for (const file of files.keys()) {
+    if (file !== "world.json" && /(^|\/)world\.json$/.test(file)) throw new MetadataError("Nested world.json is not allowed in a single world archive");
   }
 }
 
@@ -152,7 +161,10 @@ export function createPackager({ get, cacheDir, validatePackage, limits = PACKAG
     if (bytes.length > limits.maxZipBytes) throw new MetadataError("Compressed package exceeds the ZIP byte limit");
     const artifactSha256 = sha256(bytes);
     const storageKey = `${artifactSha256}.zip`;
-    const safeName = `${entry.id}-${entry.version ?? entry.commitSha.slice(0, 12)}`.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 160);
+    // Worlds derive their folder id (referenced by `extends`) from the ZIP filename in Covel's installer.
+    const safeName = (entry.kind === "worlds" ? entry.id : `${entry.id}-${entry.version ?? entry.commitSha.slice(0, 12)}`)
+      .replace(/[^A-Za-z0-9._-]/g, "-")
+      .slice(0, 160);
     const artifact = { artifactSha256, contentHash, hashScheme: HASH_SCHEME, packagerVersion: PACKAGER_VERSION, size: bytes.length, filename: `${safeName || "covel-package"}.zip`, storageKey };
     const temporary = path.join(cacheDir, `${randomUUID()}.tmp`);
     try {
