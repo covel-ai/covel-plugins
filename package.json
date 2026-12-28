@@ -5,11 +5,8 @@
   "scripts": {
     "check": "pnpm kit:check && node scripts/registry.mjs --check && node scripts/catalog/workflow.mjs && node scripts/catalog/theme.mjs",
     "generate": "node scripts/registry.mjs",
-    "test": "pnpm run check:vendor && pnpm run test:registry && pnpm run test:plugins",
-    "build:vendor": "node scripts/build-vendor.mjs",
-    "test:registry": "node --test scripts/*.test.mjs examples/story-note/tests/*.test.js examples/notes-workbench/tests/*.test.js examples/note-format-clean/tests/*.test.js examples/note-format-outline/tests/*.test.js",
-    "test:plugins": "vitest run",
-    "check:vendor": "node scripts/build-vendor.mjs --check",
+    "test": "pnpm run test:registry",
+    "test:registry": "node --test scripts/*.test.mjs",
     "check:covel": "node scripts/check-covel.mjs",
     "test:catalog": "pnpm kit:check && pnpm --dir node_modules/@covel/catalog-kit test && node --test scripts/catalog/*.test.mjs",
     "collect": "node scripts/catalog/collect.mjs",

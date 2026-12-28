@@ -8,9 +8,25 @@ import { unzipSync } from "fflate";
 import { createPackager, validateWorldPackage, PACKAGING_LIMITS } from "../src/packager.mjs";
 import { fingerprintTree, sha256 } from "../src/hash.mjs";
 
-const manifest = 'schemaVersion: "1.0"\nid: lantern\nname: Lantern\nsummary: An island\nversion: 1.0.0\ndefaultLocale: en-US\nsupportedLocales: [en-US]\n';
+const makeManifest = (extra = {}) => JSON.stringify({
+  version: "1.0.0",
+  title: { en: "Lantern" },
+  summary: { en: "An island" },
+  main: "official.narrator",
+  plugins: ["official.narrator", "official.bookkeeper"],
+  settings: { "official.narrator": { world: { file: { en: "world.en.md" } } } },
+  ...extra,
+});
+const manifest = makeManifest();
+
 function fixture(extra = {}) {
-  const content = { "worlds/lantern/world.yaml": manifest, "worlds/lantern/WORLD.md": "# Lore\r\n", "worlds/lantern/run.sh": "exit 0", "worlds/another/SECRET.md": "sibling stays out", ...extra };
+  const content = {
+    "worlds/lantern/world.json": manifest,
+    "worlds/lantern/world.en.md": "# Lore\r\n",
+    "worlds/lantern/run.sh": "exit 0",
+    "worlds/another/SECRET.md": "sibling stays out",
+    ...extra,
+  };
   const blobs = new Map();
   const tree = Object.entries(content).map(([filename, text]) => {
     const data = Buffer.from(text);
@@ -18,7 +34,11 @@ function fixture(extra = {}) {
     blobs.set(sha, data);
     return { path: filename, type: "blob", mode: filename.endsWith(".sh") ? "100755" : "100644", size: data.length, sha };
   });
-  const entry = { id: "lantern", version: "1.0.0", repositoryId: 123, ownerId: 456, kind: "worlds", path: "worlds/lantern", commitSha: "a".repeat(40), sourceTreeHash: fingerprintTree(tree, "worlds/lantern"), contentHash: null, status: "indexed" };
+  const entry = {
+    id: "lantern", version: "1.0.0", repositoryId: 123, ownerId: 456, kind: "worlds",
+    path: "worlds/lantern", commitSha: "a".repeat(40), sourceTreeHash: fingerprintTree(tree, "worlds/lantern"),
+    contentHash: null, status: "indexed",
+  };
   let publicRepo = true;
   let ownerId = 456;
   let blobReads = 0;
@@ -50,8 +70,8 @@ test("ZIP contains only selected package, has stable bytes, and keeps executable
   assert.equal(artifact.size, bytes.length);
   assert.match(artifact.contentHash, /^[a-f0-9]{64}$/);
   const files = unzipSync(bytes);
-  assert.deepEqual(Object.keys(files), ["WORLD.md", "run.sh", "world.yaml"]);
-  assert.equal(Buffer.from(files["WORLD.md"]).toString(), "# Lore\r\n");
+  assert.deepEqual(Object.keys(files), ["run.sh", "world.en.md", "world.json"]);
+  assert.equal(Buffer.from(files["world.en.md"]).toString(), "# Lore\r\n");
   const readAttrs = [];
   for (let offset = 0; offset < bytes.length - 46; offset++) {
     if (bytes.readUInt32LE(offset) !== 0x02014b50) continue;
@@ -126,15 +146,20 @@ test("symlinks, submodules, traversal and case collisions are rejected", async (
     if (!entry.path.includes("..")) data.entry.sourceTreeHash = fingerprintTree(data.tree, data.entry.path);
     await assert.rejects(createPackager({ get: data.get, cacheDir, validatePackage }).prepare(data.entry));
   }
-  const collision = fixture({ "worlds/lantern/World.yaml": "collision" });
+  const collision = fixture({ "worlds/lantern/World.json": "collision" });
   await assert.rejects(createPackager({ get: collision.get, cacheDir, validatePackage }).prepare(collision.entry), /ambiguous/);
 }));
 
-test("file count, uncompressed bytes and final ZIP sizes are bounded", async () => temporary(async (cacheDir) => {
+test("file count, per-file bytes, uncompressed bytes, world ZIP filename and final ZIP sizes follow rc1 limits", async () => temporary(async (cacheDir) => {
+  assert.equal(PACKAGING_LIMITS.maxFiles, 500);
+  assert.equal(PACKAGING_LIMITS.maxFileBytes, 10 * 1024 * 1024);
+  assert.equal(PACKAGING_LIMITS.maxUnpackedBytes, 25 * 1024 * 1024);
   const data = fixture();
-  for (const limit of [{ maxFiles: 2 }, { maxUnpackedBytes: 10 }, { maxZipBytes: 20 }]) {
+  for (const limit of [{ maxFiles: 2 }, { maxFileBytes: 10 }, { maxUnpackedBytes: 10 }, { maxZipBytes: 20 }]) {
     await assert.rejects(createPackager({ get: data.get, cacheDir, validatePackage, limits: { ...PACKAGING_LIMITS, ...limit } }).prepare(data.entry), /limit/);
   }
+  const artifact = await createPackager({ get: data.get, cacheDir, validatePackage }).prepare(data.entry);
+  assert.equal(artifact.filename, "lantern.zip");
 }));
 
 test("Windows reserved characters and file/directory prefixes cannot enter an archive", async () => temporary(async (cacheDir) => {
@@ -151,15 +176,16 @@ test("Windows reserved characters and file/directory prefixes cannot enter an ar
 test("the adapter rejects misleading revision identity and referenced external files", async () => temporary(async (cacheDir) => {
   const data = fixture();
   await assert.rejects(createPackager({ get: data.get, cacheDir, validatePackage }).prepare({ ...data.entry, version: "2.0.0" }), /differs/);
-  const outside = fixture({ "worlds/lantern/world.yaml": `${manifest}cover: ../secret.png\n` });
-  await assert.rejects(createPackager({ get: outside.get, cacheDir, validatePackage }).prepare(outside.entry), /unsafe/);
+  const outside = fixture({ "worlds/lantern/world.json": makeManifest({ cover: "../secret.png" }) });
+  await assert.rejects(createPackager({ get: outside.get, cacheDir, validatePackage }).prepare(outside.entry), /Invalid world cover/);
 }));
 
-test("current-contract world manifests pass the download validator", () => {
-  const current = "name: Lantern\nsummary: An island\nversion: 1.0.0\ndefaultLocale: en-US\n";
-  const files = (yaml) => new Map([["world.yaml", Buffer.from(yaml)], ["WORLD.md", Buffer.from("# Lore")]]);
-  validateWorldPackage(files(current), { id: "lantern", version: "1.0.0" });
+test("Covel 0.1+ world manifests and companion manifests pass or fail the download validator cleanly", () => {
+  const files = (json, extra = {}) => new Map([["world.json", Buffer.from(json)], ["world.en.md", Buffer.from("# Lore")], ...Object.entries(extra).map(([k, v]) => [k, Buffer.from(v)])]);
   validateWorldPackage(files(manifest), { id: "lantern", version: "1.0.0" });
-  assert.throws(() => validateWorldPackage(files(`id: other\n${current}`), { id: "lantern", version: "1.0.0" }), /differs/);
-  assert.throws(() => validateWorldPackage(files(current.replace("defaultLocale: en-US\n", "")), { id: "lantern", version: "1.0.0" }), /defaultLocale/);
+  validateWorldPackage(files(manifest, { "theme.json": JSON.stringify({ title: { en: "Skin" } }), "theme.css": "body{}", "plugin.json": JSON.stringify({ id: "author.helper", title: { en: "H" }, summary: { en: "S" } }), "index.ts": "export default {};" }), { id: "lantern", version: "1.0.0" });
+  assert.throws(() => validateWorldPackage(files(makeManifest({ id: "other" })), { id: "lantern", version: "1.0.0" }), /differs/);
+  assert.throws(() => validateWorldPackage(files(manifest, { "theme.json": "{}", "theme.css": "body{}" }), { id: "lantern", version: "1.0.0" }), /title|Missing/i);
+  assert.throws(() => validateWorldPackage(files(manifest, { "plugin.json": JSON.stringify({ id: "author.helper", title: { en: "H" }, summary: { en: "S" } }) }), { id: "lantern", version: "1.0.0" }), /missing-entry/);
+  assert.throws(() => validateWorldPackage(new Map([["world.yaml", Buffer.from("name: Old\n")], ["WORLD.md", Buffer.from("# Old")]]), { id: "lantern", version: "1.0.0" }), /Legacy world\.yaml/);
 });

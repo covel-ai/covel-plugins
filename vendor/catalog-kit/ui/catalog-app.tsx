@@ -40,7 +40,11 @@ const labels = {
 type Labels = typeof labels["en-US"];
 type Client = ReturnType<typeof createCatalogClient>;
 const count = (n: number | null) => n === null ? "—" : new Intl.NumberFormat("en", { notation: n >= 10_000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
-const display = (entry: CatalogEntry, locale: CatalogLocale) => ({ name: entry.translations[locale]?.name ?? entry.name, description: entry.translations[locale]?.description ?? entry.description });
+const display = (entry: CatalogEntry, locale: CatalogLocale) => {
+  const short = locale.split("-")[0]!;
+  const tr = entry.translations[locale] ?? entry.translations[short];
+  return { name: tr?.name ?? entry.name, description: tr?.description ?? entry.description };
+};
 
 function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: [string, string][] }) {
   return <div className="filter-field"><span>{label}</span><Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue /></SelectTrigger><SelectContent>{options.map(([v, title]) => <SelectItem key={v} value={v}>{title}</SelectItem>)}</SelectContent></Select></div>;

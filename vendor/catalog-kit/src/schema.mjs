@@ -32,9 +32,11 @@ export const entrySchema = z.object({
   stars: count.nullable(), downloadRequests: count.nullable(),
   releasePublishedAt: date, firstSeenAt: date, contentChangedAt: date, fetchedAt: date,
   installUrl: githubUrl.nullable(), pinnedUrl: githubUrl.nullable(), readmeUrl: githubUrl,
+  github: repository.optional(), ref: z.string().min(1).max(255).optional(),
 }).strict().superRefine((entry, ctx) => {
   if (entry.key !== packageKey(entry.repositoryId, entry.kind, entry.path)) ctx.addIssue({ code: "custom", message: "Entry key does not match repository/kind/path" });
   if (entry.repositoryUrl !== `https://github.com/${entry.repository}`) ctx.addIssue({ code: "custom", message: "Repository URL does not match identity" });
+  if (entry.github !== undefined && entry.github !== entry.repository) ctx.addIssue({ code: "custom", message: "GitHub installer target does not match repository" });
   if ((entry.contentHash === null) !== (entry.hashScheme === null)) ctx.addIssue({ code: "custom", message: "Content hash needs its scheme" });
 });
 const statsSchema = z.object({ repositories: count, entries: count, packages: count, indexed: count, pending: count, archived: count, issues: count }).strict();

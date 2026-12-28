@@ -48,6 +48,9 @@ export interface CatalogEntry {
   installUrl: string | null;
   pinnedUrl: string | null;
   readmeUrl: string;
+  /** Covel 0.1+ installer catalog fields (`github` + `ref` + `path`). */
+  github?: string;
+  ref?: string;
   /** Filled by the service, not by an upstream manifest. */
   revisionId?: string | null;
   blocked?: boolean;

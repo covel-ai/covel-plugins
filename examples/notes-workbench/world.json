@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Notes Workbench Demo",
+    "zh": "记录工作台演示"
+  },
+  "summary": {
+    "en": "Minimal smoke world for covel.notes-workbench.",
+    "zh": "用于校验 covel.notes-workbench 的最小演示世界。"
+  },
+  "main": "official.narrator",
+  "plugins": ["official.narrator", "covel.notes-workbench"],
+  "settings": {
+    "official.narrator": {
+      "world": "You open a blank field notebook beside a lantern."
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Story Note Demo",
+    "zh": "叙事便签演示"
+  },
+  "summary": {
+    "en": "Minimal smoke world for covel.story-note.",
+    "zh": "用于校验 covel.story-note 的最小演示世界。"
+  },
+  "main": "official.narrator",
+  "plugins": ["official.narrator", "covel.story-note"],
+  "settings": {
+    "official.narrator": {
+      "world": "You stand at a quiet harbour pier at dusk."
+    }
+  }
+}

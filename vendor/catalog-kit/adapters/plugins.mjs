@@ -1,53 +1,64 @@
-import { parseDocument } from "yaml";
 import semver from "semver";
 import path from "node:path";
 import { MetadataError, GitHubError, MAX_FILE_BYTES, repositoryPath } from "../src/github.mjs";
 import { packageKey, safePath, fingerprintTree } from "../src/hash.mjs";
+import { parseManifest as parseWorldManifest, validateCovelWorldManifest, validateThemeManifest } from "./worlds.mjs";
 
 const CATEGORIES = ["narrative", "gameplay", "world", "media", "tools", "authoring", "other"];
 const text = (value, max = 4000) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
-const localePattern = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$/;
-// Covel's plugin ID rule (pluginIdSchema), bounded for catalog storage.
-const ID_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
-const validId = (value) => typeof value === "string" && ID_PATTERN.test(value) && value !== "framework";
-// Covel's DEFAULT_PLUGIN_ENTRY and DEFAULT_FUNCTION_HANDLER, without "./".
-export const DEFAULT_PLUGIN_ENTRY = "server/index.js";
-export const DEFAULT_FUNCTION_HANDLER = "handler.js";
-/** The package ID as Covel's installer chooses it: the written `id`, else the
- * package folder (the repository name for a root package), else the
- * `package.json` name without its scope and one `plugin-` prefix. */
-export function pluginId(manifest, pkg, packagePath, repoName) {
-  if (manifest.id !== undefined) {
-    if (!validId(manifest.id)) throw new MetadataError("Invalid plugin id");
-    return manifest.id;
-  }
-  const folder = packagePath ? path.posix.basename(packagePath) : repoName;
-  if (validId(folder)) return folder;
-  const named = typeof pkg?.name === "string" ? pkg.name.replace(/^@[^/]+\//, "").replace(/^plugin-/, "") : null;
-  if (validId(named)) return named;
-  throw new MetadataError("Plugin id is not written and the package folder name is no valid plugin id");
-}
-export function parseYaml(source) {
-  if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError("Metadata exceeds 256 KiB");
-  const document = parseDocument(source, { schema: "core", uniqueKeys: true, strict: true });
-  if (document.errors.length || document.warnings.length) throw new MetadataError("Invalid YAML or unsupported YAML tag");
+const LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$/;
+// Covel 0.1+ plugin ID (`<namespace>.<name>`), never `official.*` for external packs.
+const PLUGIN_ID_PATTERN = /^[a-z0-9-]+\.[a-z0-9-]+$/;
+const CONTRACT_PATTERN = /^[a-z][a-z0-9-]*@\d+$/;
+const SANDBOX_FILE_PATTERN = /\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/;
+export const DEFAULT_PLUGIN_ENTRY = "index.ts";
+/** Exact byte budget enforced by Covel's QuickJS sandbox snapshot (`cli/sandbox/limits.ts`). */
+export const MAX_SANDBOX_BYTES = 1_000_000;
+
+export const normalizeLocale = (raw) => {
+  const tag = text(raw, 30);
+  if (!tag || !LOCALE_PATTERN.test(tag)) return null;
+  if (tag === "en") return "en-US";
+  if (tag === "zh") return "zh-CN";
+  return tag;
+};
+
+export function parseJsonObject(source, label = "plugin.json") {
+  if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError(`${label} exceeds 256 KiB`);
   let value;
-  try { value = document.toJS({ maxAliasCount: 0 }); } catch { throw new MetadataError("YAML aliases are not accepted"); }
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new MetadataError("Metadata must be an object");
+  try { value = JSON.parse(source); }
+  catch { throw new MetadataError(`Invalid ${label}`); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new MetadataError(`${label} must be a JSON object`);
   return value;
 }
-export function parseManifest(source) {
-  if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError("Manifest exceeds 256 KiB");
-  const match = source.replace(/^\uFEFF/, "").match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!match) throw new MetadataError("PLUGIN.md needs YAML frontmatter");
-  return parseYaml(match[1]);
+
+export const parseManifest = (source) => parseJsonObject(source, "plugin.json");
+
+function parseLocalizedMap(raw, label, required = false, max = 4000) {
+  if (raw === undefined) {
+    if (required) throw new MetadataError(`Missing ${label}`);
+    return {};
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new MetadataError(`Invalid ${label}`);
+  const out = {};
+  for (const [key, val] of Object.entries(raw)) {
+    const locale = normalizeLocale(key);
+    const cleaned = text(val, max);
+    if (!locale || !cleaned) throw new MetadataError(`Invalid localized text in ${label}`);
+    out[locale] = cleaned;
+  }
+  if (required && !Object.keys(out).length) throw new MetadataError(`Missing localized text in ${label}`);
+  return out;
 }
-function parsePackage(source) {
-  if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError("Package metadata exceeds 256 KiB");
-  let pkg; try { pkg = JSON.parse(source); } catch { throw new MetadataError("Invalid package.json"); }
-  if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) throw new MetadataError("Expected package.json object");
-  return pkg;
+
+export function pluginId(manifest) {
+  if (typeof manifest.id !== "string" || !PLUGIN_ID_PATTERN.test(manifest.id) || manifest.id.length > 64) {
+    throw new MetadataError("Invalid plugin id (expected <namespace>.<name>)");
+  }
+  if (manifest.id.startsWith("official.")) throw new MetadataError("External plugin id cannot use the official. prefix");
+  return manifest.id;
 }
+
 export function findPackages(tree) {
   const files = new Map();
   for (const file of tree) {
@@ -55,22 +66,26 @@ export function findPackages(tree) {
     if (files.has(file.path)) throw new GitHubError("Duplicate Git path in package tree");
     files.set(file.path, file);
   }
-  return [...files.keys()].filter((file) => path.posix.basename(file) === "PLUGIN.md")
-    .filter((file) => !file.split("/").some((part) => ["vendor", "runtimes"].includes(part)))
-    .map((file) => ({ path: path.posix.dirname(file) === "." ? "" : path.posix.dirname(file), files })).sort((a, b) => a.path.localeCompare(b.path));
+  return [...files.keys()]
+    .filter((file) => path.posix.basename(file) === "plugin.json")
+    .filter((file) => !file.split("/").some((part) => part === "vendor"))
+    .map((file) => ({ path: path.posix.dirname(file) === "." ? "" : path.posix.dirname(file), files }))
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
+
 export function githubUrl(repository, kind, ref, packagePath = "") {
   const suffix = packagePath ? `/${packagePath.split("/").map(encodeURIComponent).join("/")}` : "";
   return `https://github.com/${repository}/${kind}/${encodeURIComponent(ref)}${suffix}`;
 }
-const repositoryName = (repo) => repo.name || repo.full_name.split("/")[1];
+
 export function candidate(repo, { config, discovery, packagePath = null, commitSha = null, sourceTreeHash = null, fetchedAt = null, problems = [] }) {
   repositoryPath(repo.full_name);
   const repositoryId = discovery === "local" ? null : repo.id;
   return {
     key: packageKey(repositoryId, "plugins", packagePath), kind: "plugins",
     id: (packagePath?.split("/").at(-1) || repo.name || repo.full_name.split("/")[1]).slice(0, 200),
-    name: (packagePath?.split("/").at(-1) || repo.name || repo.full_name.split("/")[1]).slice(0, 200), description: text(repo.description) ?? "",
+    name: (packagePath?.split("/").at(-1) || repo.name || repo.full_name.split("/")[1]).slice(0, 200),
+    description: text(repo.description) ?? "",
     repositoryId, ownerId: Number.isSafeInteger(repo.owner?.id) && repo.owner.id > 0 ? repo.owner.id : null,
     repository: repo.full_name, repositoryUrl: `https://github.com/${repo.full_name}`, author: repo.owner?.login ?? repo.full_name.split("/")[0], path: packagePath,
     sourceRef: { type: "branch", name: repo.default_branch || "main" }, commitSha, sourceTreeHash, contentHash: null, hashScheme: null,
@@ -83,19 +98,54 @@ export function candidate(repo, { config, discovery, packagePath = null, commitS
     installUrl: null, pinnedUrl: null, readmeUrl: githubUrl(repo.full_name, "tree", commitSha ?? repo.default_branch ?? "main", packagePath ?? ""),
   };
 }
-function metadataProblems(manifest, pkg, packagePath, repoName) {
+
+/** Validates Covel 0.1+ plugin.json runtime structure without requiring catalog version/covel fields. */
+export function validateCovelPluginManifest(manifest, pkg, hasFile) {
   const problems = [];
-  const id = pluginId(manifest, pkg, packagePath, repoName);
-  if (manifest.kind !== undefined && manifest.kind !== "plugin") throw new MetadataError("Manifest kind must be plugin");
-  if (manifest.id !== undefined && packagePath && path.posix.basename(packagePath) !== manifest.id) problems.push("directory-id-mismatch");
-  // package.json is optional; one that exists must declare ESM. Covel does not read its version.
-  if (pkg && pkg.type !== "module") problems.push("invalid-package");
-  if (typeof manifest.version !== "string" || manifest.version.length > 100) throw new MetadataError("Version must be a string of at most 100 characters");
-  if (!semver.valid(manifest.version)) problems.push("invalid-version");
-  for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) if (pkg?.[field] && (typeof pkg[field] !== "object" || Object.keys(pkg[field]).length)) problems.push("requires-build");
-  if (!text(manifest.covel, 200) || !semver.validRange(manifest.covel)) problems.push("missing-compatibility");
-  return { id, problems };
+  const id = pluginId(manifest);
+  const titles = parseLocalizedMap(manifest.title, "title", true, 200);
+  const summaries = parseLocalizedMap(manifest.summary, "summary", true, 4000);
+  if (manifest.uses !== undefined) {
+    if (!Array.isArray(manifest.uses) || manifest.uses.some((c) => typeof c !== "string" || !CONTRACT_PATTERN.test(c))) {
+      throw new MetadataError("Invalid uses contract list");
+    }
+  }
+  if (!hasFile(DEFAULT_PLUGIN_ENTRY)) problems.push("missing-entry");
+  if (hasFile("theme.json") && !hasFile("theme.css")) problems.push("missing-theme-css");
+  if (pkg) {
+    if (pkg.type !== "module") problems.push("invalid-package");
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+      if (pkg[field] && (typeof pkg[field] !== "object" || Object.keys(pkg[field]).length)) problems.push("requires-build");
+    }
+  }
+  return { id, titles, summaries, problems };
 }
+
+function validateManifestFields(manifest, pkg, hasFile) {
+  const { id, titles, summaries, problems } = validateCovelPluginManifest(manifest, pkg, hasFile);
+  if (manifest.version !== undefined && (typeof manifest.version !== "string" || manifest.version.length > 100)) {
+    throw new MetadataError("Version must be a string of at most 100 characters");
+  }
+  const version = typeof manifest.version === "string" ? manifest.version : null;
+  if (!version || !semver.valid(version)) problems.push("invalid-version");
+  const covel = text(manifest.covel, 200);
+  if (!covel || !semver.validRange(covel)) problems.push("missing-compatibility");
+  return { id, titles, summaries, version, covel, problems };
+}
+
+/** Verifies total QuickJS sandbox code + texts bytes stay within Covel's 1,000,000-byte limit. */
+export function validatePluginSandboxBytes(files) {
+  let bytes = 0;
+  for (const [name, file] of files) {
+    if (!SANDBOX_FILE_PATTERN.test(name)) continue;
+    const data = file instanceof Uint8Array ? file : file?.data;
+    const size = data ? data.byteLength : file?.size;
+    if (typeof size !== "number") continue;
+    bytes += size;
+    if (bytes > MAX_SANDBOX_BYTES) throw new MetadataError(`Plugin code and texts exceed Covel's ${MAX_SANDBOX_BYTES}-byte sandbox limit`);
+  }
+}
+
 export async function extractPlugins({ repo, tree, read, config, discovery, commitSha = null, fetchedAt = null, overrides = [] }) {
   const items = findPackages(tree);
   if (items.length > config.maxPluginsPerRepository) throw new GitHubError(`${repo.full_name}: package count exceeds configured limit`);
@@ -105,32 +155,56 @@ export async function extractPlugins({ repo, tree, read, config, discovery, comm
     const entry = candidate(repo, { config, discovery, packagePath: item.path, commitSha, sourceTreeHash, fetchedAt });
     const prefix = item.path ? `${item.path}/` : "";
     try {
-      const manifest = parseManifest(await read(item.files.get(`${prefix}PLUGIN.md`)));
-      const pkg = item.files.has(`${prefix}package.json`) ? parsePackage(await read(item.files.get(`${prefix}package.json`))) : null;
-      const { id, problems } = metadataProblems(manifest, pkg, item.path, repositoryName(repo));
+      const hasFile = (rel) => item.files.has(`${prefix}${rel}`);
+      const manifest = parseManifest(await read(item.files.get(`${prefix}plugin.json`)));
+      const pkg = hasFile("package.json") ? parseJsonObject(await read(item.files.get(`${prefix}package.json`)), "package.json") : null;
+      const { id, titles, summaries, version, covel, problems } = validateManifestFields(manifest, pkg, hasFile);
+      if (hasFile("theme.json")) validateThemeManifest(await read(item.files.get(`${prefix}theme.json`)), hasFile);
+      if (hasFile("world.json")) {
+        const companion = validateCovelWorldManifest(parseWorldManifest(await read(item.files.get(`${prefix}world.json`))), hasFile);
+        if (companion.problems.length) throw new MetadataError(`Companion world.json failed validation: ${companion.problems.join(", ")}`);
+      }
+      const sandboxSizes = new Map();
+      for (const [fullPath, meta] of item.files) {
+        if (!fullPath.startsWith(prefix)) continue;
+        sandboxSizes.set(fullPath.slice(prefix.length), meta);
+      }
+      validatePluginSandboxBytes(sandboxSizes);
       const license = text(manifest.license, 200) ?? text(pkg?.license, 200) ?? entry.license;
       if (!license || ["UNLICENSED", "NOASSERTION"].includes(license)) problems.push("missing-license");
       const legacy = overrides.find((o) => o.repository.toLowerCase() === entry.repositoryUrl.toLowerCase() && o.path === item.path);
       const tags = Array.isArray(manifest.tags) ? [...new Set(manifest.tags.map((v) => text(v, 100)).filter(Boolean))].slice(0, 50) : [];
-      const category = CATEGORIES.find((c) => tags.includes(c) || (repo.topics ?? []).includes(`covel-plugin-${c}`)) ?? legacy?.category ?? "other";
-      const locales = [...new Set(["en-US", ...[...item.files.keys()].filter((f) => f.startsWith(`${prefix}locales/`) && /\.(yaml|yml)$/.test(f)).map((f) => path.posix.basename(f).replace(/\.ya?ml$/, "")).filter((l) => localePattern.test(l)).map((l) => l === "zh" ? "zh-CN" : l)])].sort().slice(0, 30);
-      Object.assign(entry, { id, name: text(manifest.displayName, 200) ?? text(pkg?.name, 200) ?? id,
-        description: text(manifest.description) ?? text(pkg?.description) ?? entry.description, version: manifest.version, covelVersion: text(manifest.covel, 200),
-        license, tags, category, locales, problems, status: repo.archived ? "archived" : problems.length ? "pending" : "indexed",
+      const category = text(manifest.category, 80) && CATEGORIES.includes(manifest.category)
+        ? manifest.category
+        : CATEGORIES.find((c) => tags.includes(c) || (repo.topics ?? []).includes(`covel-plugin-${c}`)) ?? legacy?.category ?? "other";
+      const author = text(typeof manifest.author === "string" ? manifest.author : manifest.author?.name, 200) ?? entry.author;
+      const textLocales = [...item.files.keys()]
+        .filter((f) => f.startsWith(`${prefix}texts/`) && /\/texts\.json$/.test(f))
+        .map((f) => normalizeLocale(f.slice(`${prefix}texts/`.length).split("/")[0]))
+        .filter(Boolean);
+      const locales = [...new Set([...Object.keys(titles), ...Object.keys(summaries), ...textLocales])].sort().slice(0, 30);
+      const primaryLocale = locales.includes("en-US") ? "en-US" : locales[0];
+      const name = (primaryLocale ? titles[primaryLocale] : null) ?? Object.values(titles)[0] ?? id;
+      const description = (primaryLocale ? summaries[primaryLocale] : null) ?? Object.values(summaries)[0] ?? entry.description;
+      const translations = {};
+      for (const locale of locales) {
+        if (locale === primaryLocale) continue;
+        const tName = titles[locale], tDesc = summaries[locale];
+        if (tName || tDesc) translations[locale] = { ...(tName ? { name: tName } : {}), ...(tDesc ? { description: tDesc } : {}) };
+      }
+      Object.assign(entry, {
+        id, name, description, author, version, covelVersion: covel, license, tags, category, locales, translations,
+        problems, status: repo.archived ? "archived" : problems.length ? "pending" : "indexed",
         ...(legacy ? { legacyMetadata: { covelVersion: legacy.covelVersion ?? null, notes: text(legacy.notes) ?? "" } } : {}),
       });
-      for (const locale of locales.filter((l) => l !== "en-US")) {
-        const file = [locale, ...(locale === "zh-CN" ? ["zh"] : [])].flatMap((l) => ["yaml", "yml"].map((ext) => item.files.get(`${prefix}locales/${l}.${ext}`))).find(Boolean);
-        if (!file) continue;
-        try {
-          const labels = parseYaml(await read(file))["PLUGIN.md"];
-          const name = text(labels?.displayName, 200), description = text(labels?.description);
-          if (name || description) entry.translations[locale] = { ...(name ? { name } : {}), ...(description ? { description } : {}) };
-        } catch (error) { if (!(error instanceof MetadataError)) throw error; issues.push({ repository: repo.full_name, path: item.path, message: `Invalid ${locale} labels; using base text` }); }
-      }
       const readme = [`${prefix}README.md`, "README.md"].find((file) => item.files.has(file));
       if (readme) entry.readmeUrl = githubUrl(repo.full_name, "blob", commitSha ?? entry.sourceRef.name, readme);
-      if (entry.status === "indexed") { entry.installUrl = githubUrl(repo.full_name, "tree", entry.sourceRef.name, item.path); entry.pinnedUrl = commitSha ? githubUrl(repo.full_name, "tree", commitSha, item.path) : null; }
+      if (entry.status === "indexed") {
+        entry.installUrl = githubUrl(repo.full_name, "tree", entry.sourceRef.name, item.path);
+        entry.pinnedUrl = commitSha ? githubUrl(repo.full_name, "tree", commitSha, item.path) : null;
+        entry.github = repo.full_name;
+        entry.ref = commitSha ?? entry.sourceRef.name;
+      }
     } catch (error) {
       if (!(error instanceof MetadataError)) throw error;
       entry.problems.push("invalid-manifest");
@@ -143,47 +217,30 @@ export async function extractPlugins({ repo, tree, read, config, discovery, comm
   return { entries, issues };
 }
 
-/** Checks the import layout without evaluating third-party JavaScript. Full Covel
- * contract and permission validation is still the installer's responsibility. */
+/** Validates a Covel 0.1+ sandboxed plugin archive statically without executing code. */
 export function validatePluginPackage(files, entry) {
-  const source = (name) => { const file = files.get(name); const bytes = file instanceof Uint8Array ? file : file?.data; if (!bytes) throw new MetadataError(`Missing ${name} at ZIP root`); return Buffer.from(bytes).toString("utf8"); };
-  const manifest = parseManifest(source("PLUGIN.md")), pkg = files.has("package.json") ? parsePackage(source("package.json")) : null;
-  const { id, problems } = metadataProblems(manifest, pkg, entry.path, entry.repository?.split("/")[1]);
-  if (problems.length || id !== entry.id || manifest.version !== entry.version || manifest.covel !== entry.covelVersion) throw new MetadataError("Plugin manifest differs from its indexed revision or needs a build");
-  function requireFile(filename) {
-    if (typeof filename !== "string") throw new MetadataError("Invalid package file reference");
-    const normalized = filename.replace(/^\.\//, "");
-    if (!safePath(normalized) || !files.has(normalized)) throw new MetadataError(`Missing or unsafe package file: ${filename}`);
-    return normalized;
+  const source = (name) => {
+    const file = files.get(name);
+    const bytes = file instanceof Uint8Array ? file : file?.data;
+    if (!bytes) throw new MetadataError(`Missing ${name} at ZIP root`);
+    return Buffer.from(bytes).toString("utf8");
+  };
+  if (files.has("PLUGIN.md")) throw new MetadataError("Legacy PLUGIN.md packages are no longer supported");
+  const hasFile = (rel) => files.has(rel);
+  const manifest = parseManifest(source("plugin.json"));
+  const pkg = hasFile("package.json") ? parseJsonObject(source("package.json"), "package.json") : null;
+  const { id, version, covel, problems } = validateManifestFields(manifest, pkg, hasFile);
+  if (problems.length || id !== entry.id || version !== entry.version || covel !== entry.covelVersion) {
+    throw new MetadataError("Plugin manifest differs from its indexed revision or is incomplete");
   }
-  const entryModule = manifest.entry ?? (files.has(DEFAULT_PLUGIN_ENTRY) ? DEFAULT_PLUGIN_ENTRY : undefined);
-  if (entryModule !== undefined) {
-    const filename = requireFile(entryModule);
-    if (!/\.(?:js|mjs|cjs)$/.test(filename)) throw new MetadataError("Plugin entry must be runnable JavaScript");
+  if (!hasFile(DEFAULT_PLUGIN_ENTRY)) throw new MetadataError("Plugin is missing index.ts at ZIP root");
+  validatePluginSandboxBytes(files);
+  if (hasFile("theme.json")) validateThemeManifest(source("theme.json"), hasFile);
+  if (hasFile("world.json")) {
+    const companion = validateCovelWorldManifest(parseWorldManifest(source("world.json")), hasFile);
+    if (companion.problems.length) throw new MetadataError(`Companion world.json failed validation: ${companion.problems.join(", ")}`);
   }
-  for (const paths of Object.values(manifest.contributes?.ui ?? {})) for (const filename of Array.isArray(paths) ? paths : [paths]) requireFile(filename);
-  const stores = manifest.contributes?.stores ?? [];
-  if (!Array.isArray(stores)) throw new MetadataError("Invalid stores declaration");
-  for (const store of stores) if (store.schema) requireFile(store.schema);
-  function checkRuntime(runtime, directory = "") {
-    // A `function` block makes a function runtime, otherwise it is an agent; a written `type` is ignored, as Covel does.
-    if (!runtime || typeof runtime !== "object" || Array.isArray(runtime)) throw new MetadataError("Invalid runtime declaration");
-    const fn = runtime.function;
-    if (fn !== undefined && (!fn || typeof fn !== "object" || Array.isArray(fn))) throw new MetadataError("Invalid function runtime declaration");
-    const relativeFile = (value) => {
-      if (typeof value !== "string") throw new MetadataError("Invalid runtime file reference");
-      const relative = value.replace(/^\.\//, "");
-      if (!safePath(relative)) throw new MetadataError("Unsafe runtime file reference");
-      return requireFile(directory ? `${directory}/${relative}` : relative);
-    };
-    if (fn) {
-      const handler = relativeFile(fn.handler ?? DEFAULT_FUNCTION_HANDLER);
-      if (!/\.(?:js|mjs|cjs)$/.test(handler)) throw new MetadataError("Runtime handler must be runnable JavaScript");
-    }
-    for (const input of Object.values(runtime.io?.inputs ?? {})) if (typeof input?.accepts === "string" && input.accepts.startsWith(".")) relativeFile(input.accepts);
+  for (const file of files.keys()) {
+    if (file !== "plugin.json" && /(^|\/)plugin\.json$/.test(file)) throw new MetadataError("Nested plugin.json is not allowed in a single plugin archive");
   }
-  if (manifest.runtime) checkRuntime(manifest.runtime);
-  for (const file of files.keys()) if (/^runtimes\/[^/]+\/RUNTIME\.md$/.test(file)) checkRuntime(parseManifest(source(file)), path.posix.dirname(file));
-  for (const file of files.keys()) if (file !== "PLUGIN.md" && /(^|\/)PLUGIN\.md$/.test(file)) throw new MetadataError("Nested PLUGIN.md is not a grouped runtime manifest");
-  if (!entryModule && !manifest.runtime && ![...files.keys()].some((f) => /^runtimes\/[^/]+\/RUNTIME\.md$/.test(f))) throw new MetadataError("Plugin has no entry or runtime");
 }
