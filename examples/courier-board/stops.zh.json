@@ -1,0 +1,16 @@
+[
+  {
+    "place": "kiln",
+    "name": "窑口",
+    "present": [
+      "sumi"
+    ]
+  },
+  {
+    "place": "press",
+    "name": "印坊",
+    "present": [
+      "tor"
+    ]
+  }
+]

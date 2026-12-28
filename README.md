@@ -13,7 +13,7 @@ Quick links: [Plugin directory](https://plugins.covel.cc/) · [World directory](
 | Group | Purpose | Maintained in |
 | --- | --- | --- |
 | Built-in plugins | Core gameplay, narrative, agent, and media plugins (`official.*`) | [Covel main repository](https://github.com/ackness/covel) |
-| Authoring examples | Official sandboxed examples showing contracts, forms, and `agent@1` | This repository's [`examples/`](examples/) directory |
+| Authoring examples | Playable inventory, crafting, outfit, delivery and clock mechanics | This repository's [`examples/`](examples/) directory |
 | Community plugins | Third-party gameplay mechanics, rules, panels, and themes | Authors' repositories; this repository maintains the index |
 
 Starting with Covel `0.1.0-rc1`, image generation (`image@1`), speech synthesis (`speech@1`), and transcription (`transcribe@1`) are built into Covel core (`official.media-models`), and external plugins run inside a zero-network QuickJS sandbox. See [`plugins/README.md`](plugins/README.md) for migration notes on the removed legacy media/provider packages.
@@ -33,8 +33,8 @@ Pending entries have incomplete metadata. Indexed means metadata is complete, no
 Install directly from Covel (**Settings → Packs / Plugins**) or the CLI:
 
 ```sh
-node cli/pack.ts install covel-ai/covel-plugins --subpath examples/story-note
-node cli/pack.ts trust covel.story-note
+node cli/pack.ts install covel-ai/covel-plugins --subpath examples/field-workshop
+node cli/pack.ts trust covel.field-workshop
 ```
 
 You can also install from the live catalog API (`https://api.covel.cc/v1/catalog?kind=plugins&status=indexed&limit=100` with `--entry <id-or-key>`), a self-hosted `catalog.json`, or a local ZIP archive whose root contains `plugin.json` and `index.ts` without an extra wrapper directory.
@@ -49,9 +49,23 @@ You can also install from the live catalog API (`https://api.covel.cc/v1/catalog
 
 The collection and download service never executes submitted third-party code. It validates static package layout and may cache immutable package ZIPs privately for download.
 
+## Five playable plugins
+
+Each package includes a bilingual mini-game with a fixed opening. No model is necessary. Start **The Broken Hoist** with Supply Guard and Shift Bell enabled as extra plugins. Reserve two hemp, set a one-shift reminder, then braid the largest batch of rope. Two hemp should remain and the reminder should ring when work ends.
+
+| Plugin | ID | What you can do |
+| --- | --- | --- |
+| [Field Workshop](examples/field-workshop/README.md) | `covel.field-workshop` | Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location. |
+| [Supply Guard](examples/supply-guard/README.md) | `covel.supply-guard` | Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock. |
+| [Loadout Rack](examples/loadout-rack/README.md) | `covel.loadout-rack` | Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact. |
+| [Courier Board](examples/courier-board/README.md) | `covel.courier-board` | Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work. |
+| [Shift Bell](examples/shift-bell/README.md) | `covel.shift-bell` | Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump. |
+
+The previous notes and choice-advisor examples have been retired. Keep their original packages if existing saves depend on them.
+
 ## Contributing
 
-See the [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [publishing contract](docs/publishing.md), [Story Note example](examples/story-note/README.md), [Notes Workbench composition demo](examples/notes-workbench/README.md), and [Choice Advisor example](examples/jev-choice-demo/README.md). Guides and example READMEs are maintained in English and Simplified Chinese.
+See the [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md) and [publishing contract](docs/publishing.md). Keep English and Simplified Chinese guides in sync.
 
 Use Node 26+ and pnpm 11.22:
 

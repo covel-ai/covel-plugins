@@ -17,8 +17,8 @@ For working Covel `0.1+` authoring examples, see [`examples/`](../examples/):
 
 | Example | Plugin ID | Focus |
 | --- | --- | --- |
-| [Story Note](../examples/story-note/README.md) | `covel.story-note` | Minimal `facts@1` plugin with localized `texts/` and player settings |
-| [Notes Workbench](../examples/notes-workbench/README.md) | `covel.notes-workbench` | Interactive `view@1` form & card, `appendOnly` state, and `every(note-format@1)` discovery |
-| [Clean Note](../examples/note-format-clean/README.md) | `covel.note-format-clean` | Custom contract provider (`note-format@1`) trimming whitespace |
-| [Outline Note](../examples/note-format-outline/README.md) | `covel.note-format-outline` | Custom contract provider (`note-format@1`) formatting bullets |
-| [Choice Advisor](../examples/jev-choice-demo/README.md) | `covel.jev-choice-demo` | `after@1` hook + `agent@1/judge` semantic evaluation + `view@1` card |
+| [Field Workshop](../examples/field-workshop/README.md) | `covel.field-workshop` | Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location. |
+| [Supply Guard](../examples/supply-guard/README.md) | `covel.supply-guard` | Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock. |
+| [Loadout Rack](../examples/loadout-rack/README.md) | `covel.loadout-rack` | Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact. |
+| [Courier Board](../examples/courier-board/README.md) | `covel.courier-board` | Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work. |
+| [Shift Bell](../examples/shift-bell/README.md) | `covel.shift-bell` | Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump. |

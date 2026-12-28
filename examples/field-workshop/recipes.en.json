@@ -1,0 +1,50 @@
+[
+  {
+    "id": "rope",
+    "name": "Braided rope",
+    "materials": [
+      {
+        "id": "hemp",
+        "name": "Hemp",
+        "count": 2
+      }
+    ],
+    "yield": 1
+  },
+  {
+    "id": "harness",
+    "name": "Safety harness",
+    "materials": [
+      {
+        "id": "rope",
+        "name": "Braided rope",
+        "count": 1
+      },
+      {
+        "id": "sling",
+        "name": "Rescue sling",
+        "count": 1
+      }
+    ],
+    "yield": 1
+  },
+  {
+    "id": "hook",
+    "name": "Repair hook",
+    "materials": [
+      {
+        "id": "pin",
+        "name": "Windlass pin",
+        "count": 1
+      },
+      {
+        "id": "rope",
+        "name": "Braided rope",
+        "count": 1
+      }
+    ],
+    "yield": 1,
+    "place": "shed",
+    "station": "Pulley shed"
+  }
+]

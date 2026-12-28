@@ -32,7 +32,7 @@ my-plugin/
 3. **Contracts & `uses`**:
    - List every contract referenced in `definePlugin({ uses })` inside `plugin.json`'s `"uses": [...]` array (including contracts wrapped in `every(...)`).
    - Built-in contracts include `facts@1`, `values@1`, `changes@1`, `review@1`, `after@1`, `view@1`, `agent@1`, `model@1`, `watch@1`, `scene@1`, `time@1`, `items@1`, `plot@1`, `sheet@1`, `lore@1`, `relations@1`, `modifiers@1`, `activity@1`.
-   - External plugins can also define and share custom contracts via `defineContract("<name>@<major>", { methods })` and discover providers with `every(contract)` (see `examples/notes-workbench`, `examples/note-format-clean`, `examples/note-format-outline`).
+   - External plugins can also define and share custom contracts via `defineContract("<name>@<major>", { methods })` and discover providers with `every(contract)` (see `examples/supply-guard` and `examples/field-workshop` for `supply-floors@1`).
    - Use `review@1` for independent parallel observers, and `after@1` when writing state or notifying listeners sequentially after the bookkeeper.
 4. **State & Settings**:
    - Store all persistent data in `state` (`z.ZodDefault`, `appendOnly(item)`, or `keyed(value)`).

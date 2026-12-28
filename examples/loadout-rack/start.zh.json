@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mask",
+    "name": "金面具",
+    "slot": "face",
+    "equipped": true,
+    "effects": {
+      "check": {
+        "attribute": "魅力",
+        "modifier": 2
+      }
+    }
+  },
+  {
+    "id": "foil",
+    "name": "花剑",
+    "slot": "hand",
+    "equipped": true,
+    "effects": {
+      "damage": "1d6"
+    }
+  },
+  {
+    "id": "boots",
+    "name": "猫步靴",
+    "slot": "feet",
+    "effects": {
+      "check": {
+        "attribute": "敏捷",
+        "modifier": 2
+      }
+    }
+  },
+  {
+    "id": "cloak",
+    "name": "墨斗篷",
+    "slot": "body",
+    "effects": {
+      "armor": 2
+    }
+  }
+]

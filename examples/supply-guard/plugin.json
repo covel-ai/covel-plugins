@@ -1,0 +1,28 @@
+{
+  "id": "covel.supply-guard",
+  "version": "1.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "tags": [
+    "inventory",
+    "planning",
+    "crafting"
+  ],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": [
+    "items@1",
+    "activity@1"
+  ],
+  "title": {
+    "en": "Supply Guard",
+    "zh": "物资预留"
+  },
+  "summary": {
+    "en": "Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock.",
+    "zh": "为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。"
+  }
+}

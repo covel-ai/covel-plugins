@@ -1,0 +1,13 @@
+{
+  "title": "随行工坊",
+  "tip": "显示可用量 / 每批用量。已装备和预留的物资不参与制作。每次开工占用一个时段，批量制作也一样。",
+  "empty": "世界还没有配方。可以在世界设置中添加，或启用提供 field-recipes 的插件。",
+  "material": "{name} {free}/{count}",
+  "place": "需前往{station}",
+  "make": "制作{name} × {count}",
+  "finished": "完工，获得{name} × {count}。",
+  "bad_book": "配方最多 30 种，每种 ID 必须唯一。",
+  "refresh": "请重新核对时段、地点和可用材料。",
+  "settings.batchLimit": "每个时段最多制作批数",
+  "settings.recipes": "配方"
+}

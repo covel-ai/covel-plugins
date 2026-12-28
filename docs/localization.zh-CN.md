@@ -18,7 +18,7 @@
 
 ## 插件显示元数据与运行时文本
 
-在 Covel `0.1+` 中，插件的目录显示翻译直接写在 `plugin.json` 的 `title` 与 `summary` 中（例如 `{ "en": "Story Note Example", "zh": "叙事便签示例" }`），玩家可见的运行时文本放在 `texts/<lang>/texts.json`，各语言需保持相同的 ICU 占位符。目录采集器会自动规范化短标签（`en` → `en-US`、`zh` → `zh-CN`），并从 `title`、`summary` 和 `texts/*/texts.json` 推导 `locales`。
+在 Covel `0.1+` 中，插件的目录显示翻译直接写在 `plugin.json` 的 `title` 与 `summary` 中（例如 `{ "en": "Field Workshop", "zh": "随行工坊" }`），玩家可见的运行时文本放在 `texts/<lang>/texts.json`，各语言需保持相同的 ICU 占位符。目录采集器会自动规范化短标签（`en` → `en-US`、`zh` → `zh-CN`），并从 `title`、`summary` 和 `texts/*/texts.json` 推导 `locales`。
 
 ## 添加首页语言
 

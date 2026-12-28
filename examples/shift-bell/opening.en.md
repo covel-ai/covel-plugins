@@ -1,0 +1,1 @@
+The planetarium opens at dawn. The drive gear needs winding every two hours, and the lens arrives at 04:00. Set a repeating two-shift reminder and a one-off four-shift reminder, then wait until 05:00.

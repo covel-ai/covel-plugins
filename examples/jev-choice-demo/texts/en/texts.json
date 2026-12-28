@@ -1,9 +1,0 @@
-{
-  "role_default": "You are a cautious story advisor. Choose which candidate action best fits the current scene and the player's recent direction. Return null if none stands out.",
-  "role_with_goal": "You are a cautious story advisor prioritizing this goal: {goal}. Choose which candidate action best serves it in the current scene. Return null if none stands out.",
-  "question": "Which suggested action best fits the current situation?",
-  "card_title": "Choice Advisor",
-  "recommended_label": "Suggested pick",
-  "candidates_label": "Options compared",
-  "no_reason": "Selected from the current turn's suggested actions."
-}

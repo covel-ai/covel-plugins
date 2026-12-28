@@ -1,0 +1,44 @@
+{
+  "title": {
+    "en": "Six Hours to First Light",
+    "zh": "日出前的六个小时"
+  },
+  "summary": {
+    "en": "Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.",
+    "zh": "按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。"
+  },
+  "main": "official.narrator",
+  "plugins": [
+    "official.narrator",
+    "official.time",
+    "covel.shift-bell"
+  ],
+  "settings": {
+    "official.narrator": {
+      "openings": [
+        {
+          "id": "start",
+          "text": {
+            "file": {
+              "en": "opening.en.md",
+              "zh": "opening.zh.md"
+            }
+          }
+        }
+      ]
+    },
+    "official.time": {
+      "clock": {
+        "parts": [
+          "00:00",
+          "01:00",
+          "02:00",
+          "03:00",
+          "04:00",
+          "05:00",
+          "06:00"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "clay",
+    "title": "留住这抹蓝",
+    "place": "kiln",
+    "destination": "窑口",
+    "person": "sumi",
+    "recipient": "小瓷",
+    "item": "clay",
+    "cargo": "蓝泥",
+    "count": 2,
+    "reward": "釉字模",
+    "amount": 1,
+    "deadline": 1
+  },
+  {
+    "id": "print",
+    "after": "clay",
+    "title": "赶排末版",
+    "place": "press",
+    "destination": "印坊",
+    "person": "tor",
+    "recipient": "阿拓",
+    "item": "type",
+    "cargo": "釉字模",
+    "count": 1,
+    "reward": "饭票",
+    "amount": 3,
+    "deadline": 2
+  },
+  {
+    "id": "salt",
+    "title": "添一撮盐",
+    "place": "kiln",
+    "destination": "窑口",
+    "person": "sumi",
+    "recipient": "小瓷",
+    "item": "salt",
+    "cargo": "粗盐",
+    "count": 1,
+    "reward": "饭票",
+    "amount": 1,
+    "deadline": 1
+  }
+]

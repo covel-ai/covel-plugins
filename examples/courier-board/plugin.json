@@ -1,0 +1,33 @@
+{
+  "id": "covel.courier-board",
+  "version": "1.0.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "gameplay",
+  "tags": [
+    "quests",
+    "time",
+    "relations"
+  ],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": [
+    "items@1",
+    "time@1",
+    "scene@1",
+    "activity@1",
+    "relations@1",
+    "changes@1",
+    "local-jobs@1"
+  ],
+  "title": {
+    "en": "Courier Board",
+    "zh": "限时委托板"
+  },
+  "summary": {
+    "en": "Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work.",
+    "zh": "接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。"
+  }
+}

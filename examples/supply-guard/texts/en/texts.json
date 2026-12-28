@@ -1,0 +1,19 @@
+{
+  "title": "Supply Guard",
+  "settings.warnOnly": "Show only shortages",
+  "intro": "Set a minimum to keep. You can aim above your current stock. Field Workshop uses only the surplus.",
+  "tip": "Your own inventory actions still work. Set a target to zero to release it.",
+  "missing": "{held}/{count} · need {short}",
+  "enough": "{held}/{count} · {spare} spare",
+  "edit": "Change a minimum",
+  "apply": "Set target",
+  "item": "Supply",
+  "floor": "Keep at least (0 to clear)",
+  "unknown": "Choose a carried or reserved supply.",
+  "same": "This minimum is already set.",
+  "limit": "Release a target before adding a 21st supply.",
+  "reserved": "{name} · set aside {count}.",
+  "released": "Released the reserve of {name}.",
+  "shortage": "The player needs {count} more of {name} to meet a personal target.",
+  "rule": "A supply target is a plan. Setting one never adds or removes items."
+}

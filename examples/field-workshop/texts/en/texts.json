@@ -1,0 +1,13 @@
+{
+  "title": "Field Workshop",
+  "tip": "Free / needed for one batch. Equipped stacks and reserves stay put. Each order takes one shift, even in bulk.",
+  "empty": "This world has no recipes yet. Add recipes in world settings or enable a field-recipes provider.",
+  "material": "{name} {free}/{count}",
+  "place": "Requires {station}",
+  "make": "Make {name} × {count}",
+  "finished": "Off the bench · {name} × {count}.",
+  "bad_book": "Use up to 30 recipes with distinct ids.",
+  "refresh": "Check the shift, location and available supplies again.",
+  "settings.batchLimit": "Maximum batches per shift",
+  "settings.recipes": "Recipes"
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "rope",
+    "name": "编绳",
+    "materials": [
+      {
+        "id": "hemp",
+        "name": "麻束",
+        "count": 2
+      }
+    ],
+    "yield": 1
+  },
+  {
+    "id": "harness",
+    "name": "安全背带",
+    "materials": [
+      {
+        "id": "rope",
+        "name": "编绳",
+        "count": 1
+      },
+      {
+        "id": "sling",
+        "name": "救援吊带",
+        "count": 1
+      }
+    ],
+    "yield": 1
+  },
+  {
+    "id": "hook",
+    "name": "维修钩",
+    "materials": [
+      {
+        "id": "pin",
+        "name": "卷扬销",
+        "count": 1
+      },
+      {
+        "id": "rope",
+        "name": "编绳",
+        "count": 1
+      }
+    ],
+    "yield": 1,
+    "place": "shed",
+    "station": "滑轮棚"
+  }
+]

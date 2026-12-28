@@ -1,0 +1,19 @@
+{
+  "title": "物资预留",
+  "settings.warnOnly": "只显示不足的物资",
+  "intro": "选一种物资，填上需要保留的数量。目标可以高于库存，随行工坊只会用掉多余的部分。",
+  "tip": "手动使用和交付不受限制。把目标设为 0 即可取消预留。",
+  "missing": "{held}/{count} · 还差 {short}",
+  "enough": "{held}/{count} · 富余 {spare}",
+  "edit": "调整预留量",
+  "apply": "设定目标",
+  "item": "物资",
+  "floor": "至少保留（0 取消）",
+  "unknown": "请选择背包中或已预留的物资。",
+  "same": "已经是这个数量了。",
+  "limit": "最多预留 20 种物资，请先取消一项。",
+  "reserved": "为「{name}」预留 {count} 份。",
+  "released": "已取消「{name}」的预留。",
+  "shortage": "玩家还需要 {count} 份「{name}」才能凑齐计划用量。",
+  "rule": "预留只是计划，设定目标不会增减背包里的物品。"
+}

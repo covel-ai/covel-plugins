@@ -18,7 +18,7 @@ In the Chinese file, use `[English](README.md) · **简体中文**`. Keep identi
 
 ## Plugin display metadata and runtime texts
 
-In Covel `0.1+`, plugin display translations live directly in `plugin.json` under `title` and `summary` (for example `{ "en": "Story Note Example", "zh": "叙事便签示例" }`), and player-facing runtime strings live in `texts/<lang>/texts.json` with identical ICU placeholders across languages. The catalog normalizes short tags (`en` → `en-US`, `zh` → `zh-CN`) and derives `locales` from `title`, `summary`, and `texts/*/texts.json`.
+In Covel `0.1+`, plugin display translations live directly in `plugin.json` under `title` and `summary` (for example `{ "en": "Field Workshop", "zh": "随行工坊" }`), and player-facing runtime strings live in `texts/<lang>/texts.json` with identical ICU placeholders across languages. The catalog normalizes short tags (`en` → `en-US`, `zh` → `zh-CN`) and derives `locales` from `title`, `summary`, and `texts/*/texts.json`.
 
 ## Add a homepage language
 

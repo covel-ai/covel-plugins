@@ -1,0 +1,13 @@
+[
+  {
+    "id": "cakes",
+    "name": "Oatcake",
+    "count": 2,
+    "usable": true
+  },
+  {
+    "id": "coins",
+    "name": "Token",
+    "count": 5
+  }
+]

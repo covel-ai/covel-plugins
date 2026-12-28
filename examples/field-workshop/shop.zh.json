@@ -1,0 +1,25 @@
+[
+  {
+    "id": "rope",
+    "name": "编绳",
+    "price": 8
+  },
+  {
+    "id": "harness",
+    "name": "安全背带",
+    "price": 22,
+    "slot": "body",
+    "effects": {
+      "armor": 2
+    }
+  },
+  {
+    "id": "hook",
+    "name": "维修钩",
+    "price": 16,
+    "slot": "hand",
+    "effects": {
+      "damage": "1d6"
+    }
+  }
+]

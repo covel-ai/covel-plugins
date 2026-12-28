@@ -1,0 +1,48 @@
+{
+  "title": {
+    "en": "Two Meals Short",
+    "zh": "还缺两份口粮"
+  },
+  "summary": {
+    "en": "Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock.",
+    "zh": "为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。"
+  },
+  "main": "official.narrator",
+  "plugins": [
+    "official.narrator",
+    "official.items",
+    "covel.supply-guard"
+  ],
+  "settings": {
+    "official.narrator": {
+      "openings": [
+        {
+          "id": "start",
+          "text": {
+            "file": {
+              "en": "opening.en.md",
+              "zh": "opening.zh.md"
+            }
+          }
+        }
+      ]
+    },
+    "official.items": {
+      "start": {
+        "file": {
+          "en": "start.en.json",
+          "zh": "start.zh.json"
+        }
+      },
+      "currency": {
+        "item": "coins"
+      },
+      "shop": {
+        "file": {
+          "en": "shop.en.json",
+          "zh": "shop.zh.json"
+        }
+      }
+    }
+  }
+}

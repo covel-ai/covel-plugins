@@ -1,0 +1,19 @@
+{
+  "title": "整套换装",
+  "intro": "先在背包里穿戴装备，再到这里保存。换装会还原整套搭配，连留空的部位也会还原。",
+  "bank": "预设",
+  "label": "名称（1 至 32 字）",
+  "placeholder": "攀岩",
+  "save": "保存当前装备",
+  "store": "保存或覆盖",
+  "empty": "空位",
+  "saved": "「{label}」已存入 {bank}。",
+  "worn": "已换上「{label}」。",
+  "wear": "换上 {bank} · {label}",
+  "missing": "缺少 · {names}",
+  "active": "穿戴中",
+  "limit": "请先穿戴 1 至 20 件装备。",
+  "refresh": "预设或装备已经变化，请重新查看。",
+  "armor": "护甲 +{armor}",
+  "damage": "伤害 {damage}"
+}

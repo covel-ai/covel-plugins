@@ -56,9 +56,17 @@ test("local manifests generate five Covel 0.1+ sandbox example plugins with inst
     assert.ok(entry.id.startsWith("covel."));
     assert.deepEqual(entry.locales, ["en-US", "zh-CN"]);
   }
-  const story = catalog.entries.find((e) => e.id === "covel.story-note");
-  assert.equal(story.version, "1.0.0");
-  assert.equal(story.legacyMetadata.covelVersion, "0.0.52");
+  assert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), [
+    "covel.courier-board", "covel.field-workshop", "covel.loadout-rack", "covel.shift-bell", "covel.supply-guard",
+  ]);
+  assert.ok(catalog.entries.every((e) => e.version === "1.0.0" && !e.legacyMetadata));
+});
+
+test("migration metadata is attached only to a matching repository and path", async () => {
+  const match = { repository: "https://github.com/author/plugins-1", path: "", covelVersion: "0.0.52" };
+  const result = await extract(source(), { overrides: [{ ...match, path: "other", covelVersion: "0.0.40" }, match] });
+  assert.equal(result.entries[0].legacyMetadata.covelVersion, "0.0.52");
+  assert.equal(result.entries[0].covelVersion, ">=0.1.0-0");
 });
 
 test("every official example validates its ZIP layout without executing code", async () => {

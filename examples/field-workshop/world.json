@@ -1,0 +1,63 @@
+{
+  "title": {
+    "en": "The Broken Hoist",
+    "zh": "断索升降机"
+  },
+  "summary": {
+    "en": "Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location.",
+    "zh": "先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。"
+  },
+  "main": "official.narrator",
+  "plugins": [
+    "official.narrator",
+    "official.items",
+    "official.scene",
+    "covel.field-workshop",
+    "official.time"
+  ],
+  "settings": {
+    "official.narrator": {
+      "openings": [
+        {
+          "id": "start",
+          "text": {
+            "file": {
+              "en": "opening.en.md",
+              "zh": "opening.zh.md"
+            }
+          }
+        }
+      ]
+    },
+    "official.items": {
+      "start": {
+        "file": {
+          "en": "start.en.json",
+          "zh": "start.zh.json"
+        }
+      },
+      "shop": {
+        "file": {
+          "en": "shop.en.json",
+          "zh": "shop.zh.json"
+        }
+      }
+    },
+    "official.scene": {
+      "places": {
+        "file": {
+          "en": "places.en.json",
+          "zh": "places.zh.json"
+        }
+      }
+    },
+    "covel.field-workshop": {
+      "recipes": {
+        "file": {
+          "en": "recipes.en.json",
+          "zh": "recipes.zh.json"
+        }
+      }
+    }
+  }
+}

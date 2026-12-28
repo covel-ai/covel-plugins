@@ -1,0 +1,17 @@
+[
+  {
+    "id": "hemp",
+    "name": "Hemp",
+    "count": 6
+  },
+  {
+    "id": "pin",
+    "name": "Windlass pin",
+    "count": 2
+  },
+  {
+    "id": "sling",
+    "name": "Rescue sling",
+    "count": 1
+  }
+]

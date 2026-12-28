@@ -1,0 +1,15 @@
+[
+  {
+    "id": "clay",
+    "name": "蓝泥",
+    "count": 2
+  },
+  {
+    "id": "salt",
+    "name": "粗盐"
+  },
+  {
+    "id": "tickets",
+    "name": "饭票"
+  }
+]

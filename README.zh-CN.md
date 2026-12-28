@@ -13,7 +13,7 @@
 | 分组 | 用途 | 维护位置 |
 | --- | --- | --- |
 | 内置插件 | 核心玩法、叙事、Agent 与媒体插件（`official.*`） | [Covel 主仓](https://github.com/ackness/covel) |
-| 开发示例 | 官方维护的沙箱插件示例，演示契约组合、表单面板与 `agent@1` | 本仓 [`examples/`](examples/) |
+| 开发示例 | 库存、制作、换装、履约和世界时钟的可玩示例 | 本仓 [`examples/`](examples/) |
 | 社区插件 | 第三方玩法规则、面板扩展与主题插件 | 作者仓库，本仓仅收录索引 |
 
 从 Covel `0.1.0-rc1` 起，图像生成（`image@1`）、语音合成（`speech@1`）与语音转写（`transcribe@1`）已内置到主仓核心（`official.media-models`），外部插件统一运行在零网络的 QuickJS 沙箱中。旧版媒体与供应商插件的移除说明见 [`plugins/README.zh-CN.md`](plugins/README.zh-CN.md)。
@@ -33,8 +33,8 @@
 可在 Covel 客户端（**设置 → 扩展包 / 插件**）或命令行中直接安装：
 
 ```sh
-node cli/pack.ts install covel-ai/covel-plugins --subpath examples/story-note
-node cli/pack.ts trust covel.story-note
+node cli/pack.ts install covel-ai/covel-plugins --subpath examples/field-workshop
+node cli/pack.ts trust covel.field-workshop
 ```
 
 也可以通过在线目录 API（`https://api.covel.cc/v1/catalog?kind=plugins&status=indexed&limit=100`，配合 `--entry <id或key>`）、自托管 `catalog.json` 或本地 ZIP 安装；ZIP 根目录需直接包含 `plugin.json` 和 `index.ts`，不要额外嵌套一层目录。
@@ -49,9 +49,23 @@ node cli/pack.ts trust covel.story-note
 
 采集和下载服务从不执行第三方代码，只进行静态布局校验并私有缓存不可变 ZIP 包供下载。
 
+## 五个能一起玩的插件
+
+每个安装包都带一局双语小游戏，使用固定开场，无需模型。可以先开「断索升降机」，在开局的附加插件中同时启用「物资预留」和「时段提醒」。留两束麻，设置一个时段的提醒，再批量编绳。做完后，背包里会留下两束麻，提醒也会同时响起。
+
+| 插件 | ID | 玩法 |
+| --- | --- | --- |
+| [随行工坊](examples/field-workshop/README.zh-CN.md) | `covel.field-workshop` | 先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。 |
+| [物资预留](examples/supply-guard/README.zh-CN.md) | `covel.supply-guard` | 为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。 |
+| [整套换装](examples/loadout-rack/README.zh-CN.md) | `covel.loadout-rack` | 保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。 |
+| [限时委托板](examples/courier-board/README.zh-CN.md) | `covel.courier-board` | 接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。 |
+| [时段提醒](examples/shift-bell/README.zh-CN.md) | `covel.shift-bell` | 按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。 |
+
+以前的笔记与选项推荐示例不再随当前版本分发。旧存档仍需原插件，换用新插件前请保留旧包。
+
 ## 投稿与开发
 
-参见 [投稿规范](CONTRIBUTING.zh-CN.md)、[安全说明](SECURITY.zh-CN.md)、[发布契约](docs/publishing.zh-CN.md)、[叙事便签示例](examples/story-note/README.zh-CN.md)、[记录工作台组合示例](examples/notes-workbench/README.zh-CN.md) 与 [选项推荐示例](examples/jev-choice-demo/README.zh-CN.md)。
+参见 [投稿规范](CONTRIBUTING.zh-CN.md)、[安全说明](SECURITY.zh-CN.md) 和 [发布契约](docs/publishing.zh-CN.md)。
 
 使用 Node 26+ 与 pnpm 11.22：
 

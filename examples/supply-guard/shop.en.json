@@ -1,0 +1,13 @@
+[
+  {
+    "id": "cakes",
+    "name": "Oatcake",
+    "price": 2,
+    "usable": true
+  },
+  {
+    "name": "Tea",
+    "price": 1,
+    "usable": true
+  }
+]

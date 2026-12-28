@@ -1,0 +1,25 @@
+[
+  {
+    "id": "rope",
+    "name": "Braided rope",
+    "price": 8
+  },
+  {
+    "id": "harness",
+    "name": "Safety harness",
+    "price": 22,
+    "slot": "body",
+    "effects": {
+      "armor": 2
+    }
+  },
+  {
+    "id": "hook",
+    "name": "Repair hook",
+    "price": 16,
+    "slot": "hand",
+    "effects": {
+      "damage": "1d6"
+    }
+  }
+]

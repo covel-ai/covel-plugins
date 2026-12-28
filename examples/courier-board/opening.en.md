@@ -1,0 +1,1 @@
+The last kiln is still hot. The printer needs one glazed letter before the evening press rolls. Take both jobs for the kiln, deliver the salt and clay together, then see who needs the new type. Every trip costs one shift.

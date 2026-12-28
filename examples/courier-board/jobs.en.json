@@ -1,0 +1,45 @@
+[
+  {
+    "id": "clay",
+    "title": "Save the blue",
+    "place": "kiln",
+    "destination": "Kiln",
+    "person": "sumi",
+    "recipient": "Sumi",
+    "item": "clay",
+    "cargo": "Blue clay",
+    "count": 2,
+    "reward": "Glazed type",
+    "amount": 1,
+    "deadline": 1
+  },
+  {
+    "id": "print",
+    "after": "clay",
+    "title": "Set the type",
+    "place": "press",
+    "destination": "Print shop",
+    "person": "tor",
+    "recipient": "Tor",
+    "item": "type",
+    "cargo": "Glazed type",
+    "count": 1,
+    "reward": "Meal ticket",
+    "amount": 3,
+    "deadline": 2
+  },
+  {
+    "id": "salt",
+    "title": "Salt for the glaze",
+    "place": "kiln",
+    "destination": "Kiln",
+    "person": "sumi",
+    "recipient": "Sumi",
+    "item": "salt",
+    "cargo": "Salt",
+    "count": 1,
+    "reward": "Meal ticket",
+    "amount": 1,
+    "deadline": 1
+  }
+]

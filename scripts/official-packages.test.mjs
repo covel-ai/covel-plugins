@@ -8,11 +8,11 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const MAX_SANDBOX_BYTES = 1_000_000;
 const FORBIDDEN_IMPORT = /\bfrom\s+["'](?:node:|fs|path|http|https|net|child_process|os|url|crypto|worker_threads)/;
 const EXAMPLES = [
-  "examples/story-note",
-  "examples/jev-choice-demo",
-  "examples/notes-workbench",
-  "examples/note-format-clean",
-  "examples/note-format-outline",
+  "examples/field-workshop",
+  "examples/supply-guard",
+  "examples/loadout-rack",
+  "examples/courier-board",
+  "examples/shift-bell"
 ];
 
 async function collectFiles(dir, prefix = "") {
@@ -47,7 +47,10 @@ for (const folder of EXAMPLES) {
     assert.equal(manifest.license, "MIT");
     assert.ok(manifest.title?.en && manifest.title?.zh);
     assert.ok(manifest.summary?.en && manifest.summary?.zh);
-    assert.ok(Array.isArray(manifest.uses));
+    assert.ok(manifest.uses.includes("activity@1"));
+    const world = JSON.parse(await readFile(path.join(dir, "world.json"), "utf8"));
+    assert.ok(world.plugins.includes(manifest.id));
+    assert.ok(world.settings["official.narrator"].openings[0].text.file.zh);
 
     const enTexts = JSON.parse(await readFile(path.join(dir, "texts/en/texts.json"), "utf8"));
     const zhTexts = JSON.parse(await readFile(path.join(dir, "texts/zh/texts.json"), "utf8"));

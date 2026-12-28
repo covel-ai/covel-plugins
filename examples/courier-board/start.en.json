@@ -1,0 +1,15 @@
+[
+  {
+    "id": "clay",
+    "name": "Blue clay",
+    "count": 2
+  },
+  {
+    "id": "salt",
+    "name": "Salt"
+  },
+  {
+    "id": "tickets",
+    "name": "Meal ticket"
+  }
+]

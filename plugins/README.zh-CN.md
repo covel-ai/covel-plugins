@@ -17,8 +17,8 @@
 
 | 示例 | 插件 ID | 演示重点 |
 | --- | --- | --- |
-| [叙事便签](../examples/story-note/README.zh-CN.md) | `covel.story-note` | 最小 `facts@1` 插件、多语言 `texts/` 与玩家可编辑设置 |
-| [记录工作台](../examples/notes-workbench/README.zh-CN.md) | `covel.notes-workbench` | `view@1` 表单与卡片、`appendOnly` 状态与 `every(note-format@1)` 契约发现 |
-| [笔记清理](../examples/note-format-clean/README.zh-CN.md) | `covel.note-format-clean` | 自定义契约（`note-format@1`）提供者：清理空白与空行 |
-| [笔记大纲](../examples/note-format-outline/README.zh-CN.md) | `covel.note-format-outline` | 自定义契约（`note-format@1`）提供者：整理项目符号列表 |
-| [选项推荐](../examples/jev-choice-demo/README.zh-CN.md) | `covel.jev-choice-demo` | `after@1` 回合钩子 + `agent@1/judge` 语义评估 + `view@1` 推荐卡片 |
+| [随行工坊](../examples/field-workshop/README.zh-CN.md) | `covel.field-workshop` | 先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。 |
+| [物资预留](../examples/supply-guard/README.zh-CN.md) | `covel.supply-guard` | 为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。 |
+| [整套换装](../examples/loadout-rack/README.zh-CN.md) | `covel.loadout-rack` | 保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。 |
+| [限时委托板](../examples/courier-board/README.zh-CN.md) | `covel.courier-board` | 接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。 |
+| [时段提醒](../examples/shift-bell/README.zh-CN.md) | `covel.shift-bell` | 按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。 |

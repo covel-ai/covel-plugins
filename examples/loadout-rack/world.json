@@ -1,0 +1,40 @@
+{
+  "title": {
+    "en": "The Understudy",
+    "zh": "替身演员的两场戏"
+  },
+  "summary": {
+    "en": "Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.",
+    "zh": "保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。"
+  },
+  "main": "official.narrator",
+  "plugins": [
+    "official.narrator",
+    "official.items",
+    "official.checks",
+    "covel.loadout-rack"
+  ],
+  "settings": {
+    "official.narrator": {
+      "openings": [
+        {
+          "id": "start",
+          "text": {
+            "file": {
+              "en": "opening.en.md",
+              "zh": "opening.zh.md"
+            }
+          }
+        }
+      ]
+    },
+    "official.items": {
+      "start": {
+        "file": {
+          "en": "start.en.json",
+          "zh": "start.zh.json"
+        }
+      }
+    }
+  }
+}

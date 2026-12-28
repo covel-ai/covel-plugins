@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mask",
+    "name": "Gilt mask",
+    "slot": "face",
+    "equipped": true,
+    "effects": {
+      "check": {
+        "attribute": "Charm",
+        "modifier": 2
+      }
+    }
+  },
+  {
+    "id": "foil",
+    "name": "Foil",
+    "slot": "hand",
+    "equipped": true,
+    "effects": {
+      "damage": "1d6"
+    }
+  },
+  {
+    "id": "boots",
+    "name": "Cat boots",
+    "slot": "feet",
+    "effects": {
+      "check": {
+        "attribute": "Agility",
+        "modifier": 2
+      }
+    }
+  },
+  {
+    "id": "cloak",
+    "name": "Ink cloak",
+    "slot": "body",
+    "effects": {
+      "armor": 2
+    }
+  }
+]

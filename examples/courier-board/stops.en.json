@@ -1,0 +1,16 @@
+[
+  {
+    "place": "kiln",
+    "name": "Kiln",
+    "present": [
+      "sumi"
+    ]
+  },
+  {
+    "place": "press",
+    "name": "Print shop",
+    "present": [
+      "tor"
+    ]
+  }
+]

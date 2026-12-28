@@ -1,0 +1,19 @@
+{
+  "title": "Loadout Rack",
+  "intro": "Equip gear in the bag, then save it here. Switching restores every slot, including empty ones.",
+  "bank": "Preset",
+  "label": "Name (1–32 characters)",
+  "placeholder": "Cliff climb",
+  "save": "Save current gear",
+  "store": "Save or replace",
+  "empty": "Empty",
+  "saved": "Saved {label} to {bank}.",
+  "worn": "Changed into {label}.",
+  "wear": "Wear {bank} · {label}",
+  "missing": "Missing · {names}",
+  "active": "Wearing",
+  "limit": "Equip between one and twenty items before saving.",
+  "refresh": "This outfit or your gear has changed. Check the rack again.",
+  "armor": "Armor +{armor}",
+  "damage": "Damage {damage}"
+}

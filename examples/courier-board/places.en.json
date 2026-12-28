@@ -1,0 +1,14 @@
+[
+  {
+    "id": "yard",
+    "name": "Clay yard"
+  },
+  {
+    "id": "kiln",
+    "name": "Kiln"
+  },
+  {
+    "id": "press",
+    "name": "Print shop"
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "title": {
+    "en": "The Kiln Run",
+    "zh": "赶在熄窑前"
+  },
+  "summary": {
+    "en": "Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work.",
+    "zh": "接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。"
+  },
+  "main": "official.narrator",
+  "plugins": [
+    "official.narrator",
+    "official.scene",
+    "official.items",
+    "covel.courier-board",
+    "official.time",
+    "official.relations"
+  ],
+  "settings": {
+    "official.narrator": {
+      "openings": [
+        {
+          "id": "start",
+          "text": {
+            "file": {
+              "en": "opening.en.md",
+              "zh": "opening.zh.md"
+            }
+          }
+        }
+      ]
+    },
+    "official.scene": {
+      "places": {
+        "file": {
+          "en": "places.en.json",
+          "zh": "places.zh.json"
+        }
+      },
+      "cast": {
+        "file": {
+          "en": "cast.en.json",
+          "zh": "cast.zh.json"
+        }
+      }
+    },
+    "official.items": {
+      "start": {
+        "file": {
+          "en": "start.en.json",
+          "zh": "start.zh.json"
+        }
+      },
+      "shop": {
+        "file": {
+          "en": "shop.en.json",
+          "zh": "shop.zh.json"
+        }
+      }
+    },
+    "covel.courier-board": {
+      "jobs": {
+        "file": {
+          "en": "jobs.en.json",
+          "zh": "jobs.zh.json"
+        }
+      },
+      "stops": {
+        "file": {
+          "en": "stops.en.json",
+          "zh": "stops.zh.json"
+        }
+      }
+    }
+  }
+}
