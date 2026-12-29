@@ -181,6 +181,16 @@ export default definePlugin({ id, uses, state, settings })
       const { f } = live;
       const { key, damage } = intent(f);
       const call = "combat-card@1/act";
+      const hand = f.hand.map((name, index) => {
+        const values = effect(f, name);
+        const energy = f.energy - values.cost;
+        // Labels retain the full cost and effect even when the preview is hidden.
+        const description = energy < 0 ? { key: "tired" } : { key: "preview", values: {
+          energy, hp: Math.max(0, f.enemyHp - values.damage), block: f.block + values.block,
+          hand: f.hand.length - 1 + Math.min(values.draw, f.draw.length + f.discard.length),
+        } };
+        return { label: { key: name, values }, description, call, input: { action: "play", index } };
+      });
       return [
         { place: "focus" as const, block: {
           type: "card" as const, title: { key: "turn", values: { turn: f.turn } },
@@ -193,10 +203,10 @@ export default definePlugin({ id, uses, state, settings })
             { name: { key: "piles" }, value: `${f.draw.length} / ${f.discard.length}` },
           ],
         } },
+        { place: "focus" as const, block: { type: "choices" as const, layout: { kind: "hand" as const }, options: hand } },
         { place: "focus" as const, block: {
           type: "choices" as const,
           options: [
-            ...f.hand.map((name, index) => ({ label: { key: name, values: effect(f, name) }, call, input: { action: "play", index } })),
             { label: { key: "end" }, call, input: { action: "endTurn" } },
             { label: { key: "flee" }, call, input: { action: "flee" } },
           ],

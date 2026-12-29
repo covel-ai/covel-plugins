@@ -1,5 +1,6 @@
 {
   "settings.routes": "旅行路线",
+  "settings.places": "地图坐标",
   "title": "行旅地图 · {name} · 已到访 {visited}/{discovered} 处",
   "empty": "此处没有可前往其他地点的路线。",
   "route": "{name}（{parts} 个时段）",

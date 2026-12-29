@@ -56,6 +56,7 @@ test("QuickJS travel settles deadlines before arrival and only narrates the enco
   const location = async () => [(await call("scene@1/current")).place, (await call("time@1/now")).elapsed];
   const status = async () => (await call("plot@1/search", {}))[0].status;
   const [card, choices] = await views();
+  assert.equal(choices.layout, undefined);
   assert.deepEqual(card.rows.slice(2).map((row) => row.value), ["Requires item key", "Departs only at Dusk", "World condition not met"]);
   assert.deepEqual(choices.options.map((o) => o.label), ["Pier by bridge (3 shifts)", "Pier by ferry (4 shifts)"]);
   for (const id of ["key", "tide", "wait"]) {
@@ -93,6 +94,36 @@ test("QuickJS travel settles deadlines before arrival and only narrates the enco
   assert.deepEqual(await location(), ["pier", 4]);
   assert.equal(await status(), "missed");
   assert.equal(calls.length, 1);
+});
+
+test("the map indexes only discovered places and keeps parallel routes playable", async () => {
+  const places = [
+    { id: "vault", x: 25, y: 80, name: "Secret vault" }, { id: "gate", x: 100, y: 70 },
+    { id: "yard", x: 0, y: 60, name: "Yard" }, { id: "pier", x: 50, y: 0, name: "Pier" },
+  ];
+  const game = await host.create({
+    id: "map", main: silent.id, plugins: [silent.id, "official.scene", "official.time", atlas.id],
+    settings: {
+      "official.scene": { places: places.map(({ id, name }) => ({ id, name: name ?? id })), start: { place: "yard" } },
+      "covel.atlas": { places, routes: [
+        { ...outbound, id: "locked", needsItem: "key" },
+        { ...outbound, id: "bridge" }, { ...outbound, id: "ferry" },
+        { ...outbound, id: "road", to: "gate" },
+        { ...outbound, id: "tunnel", from: "pier", to: "vault" },
+      ] },
+    },
+  });
+  assert.ok((await game.resume()).ok);
+  const map = async () => game.render((await game.views()).find((v) => v.plugin === atlas.id && v.block.type === "choices"));
+  const { layout, options } = await map();
+  assert.deepEqual(layout, { kind: "spatial", nodes: [
+    { x: 100, y: 70, label: "gate", current: false, option: 2 },
+    { x: 0, y: 60, label: "Yard", current: true },
+    { x: 50, y: 0, label: "Pier", current: false, option: 0 },
+  ], edges: [[1, 2], [0, 1]] });
+  assert.deepEqual(options.map((o) => o.input.id), ["bridge", "ferry", "road"]);
+  assert.ok((await game.call(options[1].call, options[1].input)).ok);
+  assert.partialDeepStrictEqual((await map()).layout.nodes[0], { label: "Secret vault", option: 0 });
 });
 
 test("a main plugin without narration resolves the encounter on the travel step", async () => {

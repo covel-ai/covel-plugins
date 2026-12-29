@@ -1,5 +1,6 @@
 {
   "settings.routes": "Travel routes",
+  "settings.places": "Map coordinates",
   "title": "Atlas · {name} · {visited} of {discovered} places visited",
   "empty": "No routes leave this location.",
   "route": "{name} ({parts, plural, one {# shift} other {# shifts}})",

@@ -11,8 +11,10 @@ import { time } from "#contracts/time";
 import { readValues, values } from "#contracts/values";
 
 const id = z.string().trim().min(1).max(64);
+const name = z.string().trim().min(1).max(100).optional();
+const coordinate = z.number().min(0).max(100);
 const route = z.strictObject({
-  id, from: id, to: id, name: z.string().trim().min(1).max(100).optional(),
+  id, from: id, to: id, name,
   parts: z.int().min(1).max(1000),
   if: z.record(z.string(), z.union([
     z.array(id).min(1), z.strictObject({ min: z.int().optional(), max: z.int().optional() }),
@@ -34,11 +36,33 @@ const atlas = defineContract("atlas@1", {
 
 const settings = z.strictObject({
   routes: z.array(route).max(100).default([]).meta({ grows: true }),
+  places: z.array(z.strictObject({ id, x: coordinate, y: coordinate, name })).max(40).default([])
+    .refine((places) => new Set(places.map((p) => p.id)).size === places.length, "Place ids must be unique"),
 }).refine(({ routes }) => new Set(routes.map((r) => r.id)).size === routes.length, "Route ids must be unique");
 const uses = { scene, time, locks: every(activity), bags: every(items), providers: every(values), narrators: every(narration) };
 const state = { visited: appendOnly(z.string()), pendingEncounter: z.string().nullable().default(null) };
 type C = Ctx<typeof uses, typeof state, typeof settings>;
 type Route = z.infer<typeof route>;
+type Choices = Extract<BlockInput, { type: "choices" }>;
+
+function mapLayout(settings: C["settings"], discovered: Set<string>, current: string | null, options: Map<string, number>): Choices["layout"] {
+  const places = settings.places.filter(({ id }) => discovered.has(id));
+  if (!places.length) return;
+  const indices = new Map(places.map(({ id }, i) => [id, i]));
+  const nodes = places.map(({ id, x, y, name }) => ({
+    x, y, label: name ?? id, current: id === current, option: options.get(id),
+  }));
+  // Parallel and return trips share a line. Only visible endpoints get indices.
+  const edges = new Map<string, [number, number]>();
+  for (const route of settings.routes) {
+    const a = indices.get(route.from), b = indices.get(route.to);
+    if (a === undefined || b === undefined) continue;
+    const pair: [number, number] = a < b ? [a, b] : [b, a];
+    edges.set(pair.join(), pair);
+    if (edges.size === 80) break;
+  }
+  return { kind: "spatial", nodes, edges: [...edges.values()] };
+}
 
 async function departures(ctx: C) {
   const { place, placeName } = await ctx.use.scene.current(null);
@@ -121,18 +145,24 @@ export default definePlugin({ id: "covel.atlas", settings, uses, state })
       if (place) visited.add(place);
       const discovered = new Set(visited);
       for (const r of ctx.settings.routes) if (visited.has(r.from)) discovered.add(r.to);
-      const options: Extract<BlockInput, { type: "choices" }>["options"] = [];
+      const options: Choices["options"] = [];
+      const destinations = new Map<string, number>();
       const rows = trips.map(({ route, blocked, narrator }) => {
         const { id, to, name, parts } = route;
         const label = { key: narrator ? "storyRoute" : "route", values: { name: name ?? to, parts } };
-        if (!blocked) options.push({ label, call: "atlas@1/travel", input: { id, at } });
+        if (!blocked) {
+          // Other routes to the same destination stay in the ordinary button row.
+          if (!destinations.has(to)) destinations.set(to, options.length);
+          options.push({ label, call: "atlas@1/travel", input: { id, at } });
+        }
         return { name: label, value: blocked ?? { key: visited.has(to) ? "visited" : "new" } };
       });
       const panels: BlockInput[] = [{
         type: "card", title: { key: "title", values: { name: placeName ?? place ?? "", visited: visited.size, discovered: discovered.size } },
         text: rows.length ? undefined : { key: "empty" }, rows,
       }];
-      if (options.length) panels.push({ type: "choices", options });
+      const layout = mapLayout(ctx.settings, discovered, place, destinations);
+      if (options.length || layout) panels.push({ type: "choices", options, layout });
       return panels.map((block) => ({ place: "panel" as const, block }));
     },
   });

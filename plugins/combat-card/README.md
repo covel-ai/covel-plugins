@@ -19,6 +19,8 @@ Type `fight` to meet a wolf. Pick a numbered option or type `play 1` for the fir
 
 In the web app, choose **Steel & Tempo** as the combat plugin when starting a world. This replaces `official.combat` or `official.combat-dnd`. Keep just one provider of `combat@1`.
 
+Scroll the hand to preview your remaining Energy, enemy HP, Block and hand size after each play. **End turn** and **Flee** stay below the cards and take the next two numbers. Plain buttons keep the cost and effect of every card.
+
 ## Play your hand
 
 Draw four cards each turn. The number in brackets is the Energy cost. The enemy cycles through a strike, a double-strength blow and a turn spent catching its breath. Ending the turn resolves that move, clears Block, discards your hand and refills Energy. When the draw pile runs out, draw from the discards.

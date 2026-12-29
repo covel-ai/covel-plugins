@@ -8,6 +8,7 @@
   "heavy": "重击 {damage} 点 · 你将受到 {taken} 点伤害",
   "recover": "喘息 · 本回合不攻击",
   "piles": "抽牌堆 / 弃牌堆",
+  "preview": "出牌后：能量 {energy} · 敌方生命 {hp} · 格挡 {block} · 手牌 {hand} 张",
   "cut": "[{cost}] 挥砍 · 造成 {damage} 点伤害",
   "guard": "[{cost}] 招架 · 获得 {block} 点格挡",
   "riposte": "[{cost}] 反击 · 造成 {damage} 点伤害（2 + 本回合能挡下的伤害）",

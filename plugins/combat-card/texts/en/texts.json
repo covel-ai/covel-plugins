@@ -8,6 +8,7 @@
   "heavy": "Heavy blow for {damage} · You take {taken}",
   "recover": "Catching breath · No attack",
   "piles": "Draw / discard",
+  "preview": "After play: {energy} Energy · {hp} enemy HP · {block} Block · {hand} in hand",
   "cut": "[{cost}] Cut · Deal {damage}",
   "guard": "[{cost}] Guard · Gain {block} Block",
   "riposte": "[{cost}] Riposte · Deal {damage} (2 + damage blocked)",
