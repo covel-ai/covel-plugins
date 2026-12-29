@@ -105,7 +105,8 @@ async function sync(ctx: C, table: Table, before?: number) {
   const priorKeys = sameSlot && last?.entries ? new Set(last.entries) : undefined;
   const leaving = sameSlot ? last!.leaving.filter(id => livePresent.some(p => p.id === id)) : [];
   const handled = new Set<string>();
-  for (const { person, key, current, stayWhileEngaged } of people) {
+  for (let i = 0; i < people.length; i++) {
+    const { person, key, current, stayWhileEngaged } = people[i]!;
     const present = matchPresent(livePresent, person);
     const cid = present?.id ?? known[key];
     if (cid && handled.has(cid)) continue;
@@ -138,7 +139,13 @@ async function sync(ctx: C, table: Table, before?: number) {
         const added = matchPresent(livePresent, person);
         if (added) {
           handled.add(added.id);
-          entered.add(added.id);
+          // First entry wins even if the earlier alias was unresolved until this admission revealed its canonical id.
+          if (people.slice(0, i).some(earlier => known[earlier.key] === added.id)) {
+            await stage.cast({ leave: [added.id] });
+            livePresent = livePresent.filter(p => p.id !== added.id);
+          } else {
+            entered.add(added.id);
+          }
         }
       }
     } catch (error) {

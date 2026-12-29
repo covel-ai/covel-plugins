@@ -208,6 +208,21 @@ test("Haruka Academy: two school days, one goodbye shift and no model calls", as
   assert.equal(midCard.rows.filter((r) => r.name === "Mio Kamishiro").length, 1);
   await mid.call(kernel.name + "/undo");
   assert.deepEqual((await mid.call("scene@1/current")).present.map((p) => p.id), []);
+
+  // Reverse order with an unseen character: earlier display-name entry (Dusk only) blocks later id entry (Lunch/Library) in both directions.
+  const rev = await play(rinStart, "A quiet day begins.");
+  await rev.call("scene@1/move", { place: "library" });
+  await rev.call("shift-bell@1/wait", { to: "Lunch", at: 0 });
+  for (const folder of [dup, packs.plugins.get("covel.schedules").folder]) {
+    await rev.call(kernel.name + "/change", await loadExtension(folder, "en", "haruka-academy"));
+  }
+  await rev.call("main@1/respond", { text: "Check the reading tables." });
+  assert.deepEqual((await rev.call("scene@1/current")).present.map((p) => p.id), []);
+  const revNarrate = rev.requests.findLast((r) => r.purpose === "narrate");
+  assert.doesNotMatch(revNarrate.messages.at(-1).text, /has just arrived/);
+  const [revCard] = await rev.views("covel.schedules");
+  assert.equal(revCard.rows.filter((r) => /Mio|kamishiro-mio/i.test(r.name)).length, 1);
+  assert.equal(revCard.rows.find((r) => r.name === "Mio Kamishiro").value, "Off duty");
 });
 
 test("Lantern Barrow: a seeded duel replaces D&D and returns the wounded victor to the narrator", async () => {
