@@ -37,7 +37,8 @@ const atlas = defineContract("atlas@1", {
 const settings = z.strictObject({
   routes: z.array(route).max(100).default([]).meta({ grows: true }),
   places: z.array(z.strictObject({ id, x: coordinate, y: coordinate, name })).max(40).default([])
-    .refine((places) => new Set(places.map((p) => p.id)).size === places.length, "Place ids must be unique"),
+    .refine((places) => new Set(places.map((p) => p.id)).size === places.length, "Place ids must be unique")
+    .meta({ grows: true }),
 }).refine(({ routes }) => new Set(routes.map((r) => r.id)).size === routes.length, "Route ids must be unique");
 const uses = { scene, time, locks: every(activity), bags: every(items), providers: every(values), narrators: every(narration) };
 const state = { visited: appendOnly(z.string()), pendingEncounter: z.string().nullable().default(null) };

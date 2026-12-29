@@ -1,0 +1,10 @@
+[
+  {
+    "person": "kamishiro-mio",
+    "slots": [
+      { "part": "Morning", "place": "Class 2-B", "activity": "Class" },
+      { "part": "Lunch", "place": "School Library", "activity": "Reading" },
+      { "part": "After School", "place": "Literature Clubroom", "activity": "Rehearsal" }
+    ]
+  }
+]

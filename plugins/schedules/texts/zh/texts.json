@@ -7,6 +7,7 @@
   "free": "暂无安排",
   "next": "{days, plural, =0 {接下来} =1 {明天} other {# 天后}} · {part}",
   "fact": "{name} · {detail}",
+  "arrived": "{name}刚来到这里，现已在场（{detail}）。",
   "plan": "{name}计划{days, plural, =0 {今天} =1 {明天} other {# 天后}}{part}去{detail}。",
   "rule": "日程表会安排角色进出场。给准备离开的人留出道别的时间。计划中的行程不能证明角色已经到场。",
   "settings.entries": "角色日程表"

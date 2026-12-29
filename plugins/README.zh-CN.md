@@ -11,15 +11,23 @@
 - `mimo-tts` — 已由内置 `official.media-models`（`speech@1`）替代
 - `openai-codex` — 模型认证与传输已统一由 Covel 宿主模型配置管理
 
-后续官方维护的可选纯逻辑玩法或主题插件将按 `plugin.json` + `index.ts` 沙箱格式放入本目录。
+## 搭配内置世界试玩
 
-### 可用官方可选插件
+按下表链接中的说明安装插件，在「权限」中核对并授权。选好世界后，在开局准备页（Getting Ready）展开「自定义玩法与插件」，保留世界默认的玩法组合，按下表选好扩展或战斗系统后开始新局。
 
-| 插件 | 插件 ID | 功能重点 |
+| 世界 | 插件 | 开局选择 |
 | --- | --- | --- |
-| [路线图志](atlas/README.zh-CN.md) | `covel.atlas` | 确定性路线旅行：支持时段耗时、通行门禁、探索记录，并可通过 `narration@1/continue` 在路遇时衔接叙述。 |
-| [卡牌决斗](combat-card/README.zh-CN.md) | `covel.combat-card` | 可复现随机种子的零模型卡牌战斗（`slot: "combat"`），可无缝替换任意世界的 `combat@1` 实现。 |
-| [角色日程表](schedules/README.zh-CN.md) | `covel.schedules` | 按世界时钟驱动 NPC 跨时段与跨日作息，交谈中提供道别缓冲而非生硬瞬移。 |
+| 雾港（`mistport`） | [行旅地图](atlas/README.zh-CN.md) · `covel.atlas` | 在「扩展」中选「雾港潮汐路线」。退潮时从栈桥前往闸门，枯潮时就能下到遗迹。 |
+| 遥风学园（`haruka-academy`） | [角色日程表](schedules/README.zh-CN.md) · `covel.schedules` | 在「扩展」中选「澪的校园日程」。留在教室等到午休，澪会多留一个时段向你道别。 |
+| 提灯冢（`lantern-barrow`） | [剑与节拍](combat-card/README.zh-CN.md) · `covel.combat-card` | 在「战斗系统」中选「剑与节拍」，替换 `official.combat-dnd`。试试先招架再反击。 |
+
+前两个插件包都附带世界扩展，选中扩展就会启用插件并载入路线或日程。只勾选「附加插件」里的插件，列表仍是空的。日常赶路、日程调度和出牌都在本地完成。选择含旁白的路线或战斗结束后交还叙述者时，可能会调用你配置的模型。
+
+### 离线试玩验证
+
+在两个仓库都装好依赖后，在插件仓库运行 `COVEL_DIR=../covel pnpm test:showcase`。如果主仓不在相邻目录，请调整 `COVEL_DIR`。测试用固定回答和内存存档，在 QuickJS 中跑完雾港的 12 段行程、两天校园日程和一场固定种子的卡牌决斗，无需 API 密钥，也不会产生调用费用。
+
+## 创作示例
 
 当前适配 Covel `0.1+` 的可运行示例见 [`examples/`](../examples/)：
 

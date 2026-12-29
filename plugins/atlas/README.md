@@ -13,6 +13,12 @@ node cli/pack.ts install covel-ai/covel-plugins --subpath plugins/atlas
 node cli/pack.ts trust covel.atlas
 ```
 
+For the built-in `mistport` world, select **Customize gameplay & plugins → Extensions → Mistport Tide Routes** before starting, or run `node cli/play.ts --demo --new --world mistport --with atlas --language en`. After character creation, go straight to the Tide-Seal Gate. You arrive at low tide, when the descent opens. Visiting the inn reveals another way to the clocktower.
+
+The [bundled extension](world.json) adds both `places` and `routes`. Other extensions with `"extends": "mistport"` can append coordinates and routes with fresh IDs.
+
+## Try a standalone world
+
 Save this example as `last-boat/world.json` under your packs directory (default `~/.covel/packs`). It uses a fixed opening and two routes to the same pier.
 
 ```json
@@ -45,7 +51,7 @@ Run `node cli/play.ts --demo --new --world last-boat --language en`. Enter the b
 
 - Set up `scene@1` and `time@1`. The scene owns the current place and cast. Atlas records visits from `changes@1` place notifications. A place is discovered if visited or reachable by one listed route from a visited place, including a blocked route.
 - Optionally add `"places": [{"id":"yard","x":10,"y":70,"name":"Yard"},{"id":"pier","x":90,"y":20}]` alongside `routes`. Give up to 40 distinct places percentage coordinates from 0 to 100 and an optional display name. Only discovered places appear on the map. A destination selects its first open route. Other routes, including those without coordinates, remain buttons below the map. Omit `places` for plain buttons.
-- Supply up to 100 one-way `routes` with distinct `id`s, different `from` and `to` scene IDs and a cost of 1–1,000 clock `parts`. Give parallel routes distinct display names with `name` (defaults to `to`). Extensions can add routes. There are no player settings.
+- Supply up to 100 one-way `routes` with distinct `id`s, different `from` and `to` scene IDs and a cost of 1–1,000 clock `parts`. Give parallel routes distinct display names with `name` (defaults to `to`). There are no player settings.
 - `openParts` lists exact departure part names. `needsItem` requires a carried item ID from `items@1` and consumes nothing. Without an inventory the route stays closed. All `if` conditions must match `values@1` at departure. Use allowed strings such as `{"part":["Dawn"]}` or inclusive numeric bounds such as `{"elapsed":{"max":2}}`. Missing values block travel. This permission can read hidden values.
 - The panel uses `view@1`. Its player action `atlas@1/travel` takes `{ id, at }` and rechecks the origin, elapsed clock, gates and `activity@1` locks. Other ways to move the scene are outside Atlas.
 - A `hazard` is player-visible text triggered on every crossing. Use `narrate: true` for a peaceful arrival with narration. If available, `narration@1/continue(null)` queues a separate passage using `facts@1`. Stopping that passage keeps the trip and pending encounter. The `after@1` hook clears it once narrated. Without a provider, the arrival message resolves the encounter immediately.

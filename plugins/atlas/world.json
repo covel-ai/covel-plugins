@@ -1,0 +1,12 @@
+{
+  "title": { "en": "Mistport Tide Routes", "zh": "雾港潮汐路线" },
+  "summary": {
+    "en": "Follow the tide from the piers to the ruins. Crossing into the Undertow triggers narration.",
+    "zh": "从栈桥出发，趁枯潮探访遗迹。进入下潮区时会触发旁白。"
+  },
+  "extends": "mistport",
+  "plugins": ["covel.atlas"],
+  "settings": {
+    "covel.atlas": { "file": { "en": "map.en.json", "zh": "map.zh.json" } }
+  }
+}

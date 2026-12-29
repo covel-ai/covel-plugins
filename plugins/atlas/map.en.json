@@ -1,0 +1,20 @@
+{
+  "places": [
+    { "id": "mid-harbor", "x": 40, "y": 65, "name": "Mid-Harbor Piers" },
+    { "id": "soundless-inn", "x": 15, "y": 30, "name": "The Soundless Inn" },
+    { "id": "clocktower", "x": 47, "y": 12, "name": "Tide Clocktower" },
+    { "id": "tide-seal-gate", "x": 78, "y": 45, "name": "Tide-Seal Gate" },
+    { "id": "undertow", "x": 82, "y": 87, "name": "Undertow Ruins" }
+  ],
+  "routes": [
+    { "id": "inn", "from": "mid-harbor", "to": "soundless-inn", "name": "Soundless Inn", "parts": 1 },
+    { "id": "lift", "from": "mid-harbor", "to": "clocktower", "name": "Tide lift to the tower", "parts": 2, "openParts": ["Rising Tide (06:00)"] },
+    { "id": "gate", "from": "mid-harbor", "to": "tide-seal-gate", "name": "Tide-Seal Gate", "parts": 1 },
+    { "id": "stairs", "from": "soundless-inn", "to": "clocktower", "name": "Clocktower stairs", "parts": 1 },
+    { "id": "quay", "from": "soundless-inn", "to": "mid-harbor", "name": "Back to the piers", "parts": 1 },
+    { "id": "downhill", "from": "clocktower", "to": "mid-harbor", "name": "Down to the piers", "parts": 2 },
+    { "id": "descent", "from": "tide-seal-gate", "to": "undertow", "name": "Undertow Ruins", "parts": 1, "openParts": ["Low Tide (00:00)"], "hazard": "A fourth bell rings under the exposed steps." },
+    { "id": "seawall", "from": "tide-seal-gate", "to": "mid-harbor", "name": "Seawall to the piers", "parts": 1 },
+    { "id": "ascent", "from": "undertow", "to": "tide-seal-gate", "name": "Climb back to the gate", "parts": 1 }
+  ]
+}

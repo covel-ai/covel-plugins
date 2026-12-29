@@ -1,0 +1,12 @@
+{
+  "title": { "en": "Mio’s School Day", "zh": "澪的校园日程" },
+  "summary": {
+    "en": "Catch Mio in class, at the library or at rehearsal in the literature clubroom.",
+    "zh": "早读时在教室找澪，午休去图书馆，放学后到文学部部室看她排练。"
+  },
+  "extends": "haruka-academy",
+  "plugins": ["covel.schedules"],
+  "settings": {
+    "covel.schedules": { "entries": { "file": { "en": "entries.en.json", "zh": "entries.zh.json" } } }
+  }
+}
