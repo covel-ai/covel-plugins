@@ -18,6 +18,7 @@
 | 插件 | 插件 ID | 功能重点 |
 | --- | --- | --- |
 | [路线图志](atlas/README.zh-CN.md) | `covel.atlas` | 确定性路线旅行：支持时段耗时、通行门禁、探索记录，并可通过 `narration@1/continue` 在路遇时衔接叙述。 |
+| [穿书罗盘](book-transmigrate/README.zh-CN.md) | `covel.book-transmigrate` | 跳到书中任意一章，按需查看原著剧情，记下选择带来的蝴蝶效应。 |
 | [卡牌决斗](combat-card/README.zh-CN.md) | `covel.combat-card` | 可复现随机种子的零模型卡牌战斗（`slot: "combat"`），可无缝替换任意世界的 `combat@1` 实现。 |
 | [角色日程表](schedules/README.zh-CN.md) | `covel.schedules` | 按世界时钟驱动 NPC 跨时段与跨日作息，交谈中提供道别缓冲而非生硬瞬移。 |
 

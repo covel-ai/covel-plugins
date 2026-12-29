@@ -16,6 +16,7 @@ const EXAMPLES = [
 ];
 const OFFICIAL_PLUGINS = [
   "plugins/atlas",
+  "plugins/book-transmigrate",
   "plugins/combat-card",
   "plugins/schedules",
 ];

@@ -18,6 +18,7 @@ Future optional pure-logic or theme plugins maintained by the Covel team will li
 | Plugin | Plugin ID | Focus |
 | --- | --- | --- |
 | [Route Atlas](atlas/README.md) | `covel.atlas` | Deterministic route travel with time costs, conditions, exploration tracking, and optional encounter narration via `narration@1/continue`. |
+| [Chapter Compass](book-transmigrate/README.md) | `covel.book-transmigrate` | Open a chapter of an imported book, reveal its original plot and track how your choices change it. |
 | [Card Duel](combat-card/README.md) | `covel.combat-card` | Seeded 0-LLM tactical card combat (`slot: "combat"`) that swaps cleanly into any world using `combat@1`. |
 | [NPC Timetables](schedules/README.md) | `covel.schedules` | Clock-driven NPC schedules across shifts and days with graceful exit cues while engaged. |
 

@@ -1,0 +1,15 @@
+{
+  "id": "covel.book-transmigrate",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "narrative",
+  "tags": ["books", "chapters", "transmigration"],
+  "author": { "name": "Covel Contributors", "url": "https://github.com/covel-ai" },
+  "uses": ["narration@1"],
+  "title": { "en": "Chapter Compass", "zh": "穿书罗盘" },
+  "summary": {
+    "en": "Step into a book, reveal its original plot and track how your choices change it. Opening a scene with narration can use paid models.",
+    "zh": "穿进书里，按需查看原著剧情，记下选择带来的蝴蝶效应。选择带旁白的章节可能调用付费模型。"
+  }
+}
