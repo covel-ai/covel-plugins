@@ -15,24 +15,33 @@ node cli/pack.ts install covel-ai/covel-plugins --subpath plugins/schedules
 node cli/pack.ts trust covel.schedules
 ```
 
-启用 `official.time`、`covel.schedules` 和 `official.scene`。把日程插件排在场景插件前面，这样首次描述场景时就能算上刚到场的人。以中文版 `haruka-academy` 的副本为例，在 `world.json` 里把 `settings["covel.schedules"]` 设为以下内容。
+选中内置世界「遥风学园」（`haruka-academy`），在「自定义玩法与插件 → 扩展」中勾选「澪的校园日程」，或运行 `node cli/play.ts --demo --new --world haruka-academy --with schedules --language zh`。留在教室等到午休，放学后再去文学部部室找澪。想跳过旁白直接推进时间，可以安装[时段提醒](../../examples/shift-bell/README.zh-CN.md)，在「附加插件」中启用。
+
+## 追加日程
+
+[随包扩展](world.json)已提供[澪的日程](entries.zh.json)。想加上凛的日程，可以在资源包目录下把以下内容存为 `rin/world.json`，用中文开局时同时勾选两个扩展。
 
 ```json
 {
-  "entries": [
-    {
-      "person": "神代澪",
-      "slots": [
-        { "part": "早读", "days": [1, 2, 3, 4, 5], "place": "二年 B 组", "activity": "上课" },
-        { "part": "午休", "place": "图书馆", "activity": "阅读" },
-        { "part": "放学后", "place": "文学部部室", "activity": "排练" }
-      ]
+  "title": { "zh": "凛的校园日程" },
+  "extends": "haruka-academy",
+  "plugins": ["covel.schedules"],
+  "settings": {
+    "covel.schedules": {
+      "entries": [{
+        "person": "asakura-rin",
+        "stayWhileEngaged": false,
+        "slots": [
+          { "part": "早读", "place": "classroom-2b" },
+          { "part": "社团活动", "place": "library" }
+        ]
+      }]
     }
-  ]
+  }
 }
 ```
 
-用世界原有的方式推进时间和移动。留在教室等到午休，就能看到澪要告辞的提示。放学后去文学部部室，还能再见到她。
+在自己的世界中启用 `official.time`、`covel.schedules` 和 `official.scene`。把日程插件排在场景插件前面，这样首次描述场景时就能算上刚到场的人。
 
 ## 日程规则
 

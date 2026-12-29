@@ -14,7 +14,7 @@ const entry = z.strictObject({
   person: label, slots: z.array(slot).min(1).max(64), stayWhileEngaged: z.boolean().default(true),
 });
 const settings = z.strictObject({
-  entries: z.array(entry).max(12).default([]),
+  entries: z.array(entry).max(12).default([]).meta({ grows: true }),
 }).refine(({ entries }) => new Set(entries.map(e => e.person.toLowerCase())).size === entries.length,
   "Each person needs a single timetable");
 const uses = { clocks: every(time), scenes: every(scene) };

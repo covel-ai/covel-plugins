@@ -1,0 +1,10 @@
+[
+  {
+    "person": "kamishiro-mio",
+    "slots": [
+      { "part": "早读", "place": "二年 B 组", "activity": "上课" },
+      { "part": "午休", "place": "图书馆", "activity": "阅读" },
+      { "part": "放学后", "place": "文学部部室", "activity": "排练" }
+    ]
+  }
+]

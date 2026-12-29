@@ -17,7 +17,7 @@ node cli/play.ts --demo --new --world lantern-barrow --language en \
 
 Type `fight` to meet a wolf. Pick a numbered option or type `play 1` for the first card, `end` to face the incoming attack, or `flee` to escape immediately. Use `/undo` to try a different line.
 
-In the web app, choose **Steel & Tempo** as the combat plugin when starting a world. This replaces `official.combat` or `official.combat-dnd`. Keep just one provider of `combat@1`.
+To keep the full Lantern Barrow (`lantern-barrow`) setup in the web app, open **Customize gameplay & plugins → Combat** before starting and select **Steel & Tempo**. This replaces `official.combat-dnd` and keeps character creation and the HP recorded by `official.sheet`. The shorter CLI example above starts with just the four listed plugins. Keep only one provider of `combat@1`.
 
 Scroll the hand to preview your remaining Energy, enemy HP, Block and hand size after each play. **End turn** and **Flee** stay below the cards and take the next two numbers. Plain buttons keep the cost and effect of every card.
 

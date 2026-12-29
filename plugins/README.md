@@ -11,15 +11,23 @@ Because of this architectural change, the four legacy Node/HTTP plugins from ear
 - `mimo-tts` — replaced by built-in `official.media-models` (`speech@1`)
 - `openai-codex` — provider authentication and transports are now managed by Covel's host model configuration
 
-Future optional pure-logic or theme plugins maintained by the Covel team will live in this directory using the `plugin.json` + `index.ts` sandbox format.
+## Play with the built-in worlds
 
-### Available Official Optional Plugins
+Install the linked package and review its permissions before granting consent under **Permissions**. Select the world, open **Customize gameplay & plugins** in Getting Ready and keep the world's default gameplay pack. Make the selection below and start a new game.
 
-| Plugin | Plugin ID | Focus |
+| World | Plugin | Choose before starting |
 | --- | --- | --- |
-| [Route Atlas](atlas/README.md) | `covel.atlas` | Deterministic route travel with time costs, conditions, exploration tracking, and optional encounter narration via `narration@1/continue`. |
-| [Card Duel](combat-card/README.md) | `covel.combat-card` | Seeded 0-LLM tactical card combat (`slot: "combat"`) that swaps cleanly into any world using `combat@1`. |
-| [NPC Timetables](schedules/README.md) | `covel.schedules` | Clock-driven NPC schedules across shifts and days with graceful exit cues while engaged. |
+| Mistport (`mistport`) | [Atlas](atlas/README.md) · `covel.atlas` | **Extensions → Mistport Tide Routes**. Leave the piers at ebb tide and reach the gate as the route to the ruins opens. |
+| Haruka Academy (`haruka-academy`) | [NPC Timetables](schedules/README.md) · `covel.schedules` | **Extensions → Mio’s School Day**. Stay in class through lunch for Mio’s farewell. |
+| Lantern Barrow (`lantern-barrow`) | [Steel & Tempo](combat-card/README.md) · `covel.combat-card` | **Combat → Steel & Tempo** replaces `official.combat-dnd`. Block before playing Riposte. |
+
+The first two packages include a world extension that enables the plugin and supplies routes or a timetable. Selecting the plugin alone under **Additional plugins** leaves these lists empty. Travel, schedules and card play run locally. A marked encounter or a return to the narrator after combat can use your configured model.
+
+### Offline playtest
+
+With dependencies installed in both checkouts, run `COVEL_DIR=../covel pnpm test:showcase` from the plugin repository. Adjust `COVEL_DIR` if needed. The test plays 12 trips in Mistport, two school days and a seeded duel in QuickJS using fixed answers and in-memory saves. No API key or paid calls are needed.
+
+## Authoring examples
 
 For working Covel `0.1+` authoring examples, see [`examples/`](../examples/):
 

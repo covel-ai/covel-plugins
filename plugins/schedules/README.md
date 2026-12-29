@@ -15,24 +15,33 @@ node cli/pack.ts install covel-ai/covel-plugins --subpath plugins/schedules
 node cli/pack.ts trust covel.schedules
 ```
 
-Enable `official.time`, `covel.schedules` and `official.scene`. List the timetable before the scene so the first scene description includes any arrivals. In an English copy of `haruka-academy`, add this object as `settings["covel.schedules"]` in `world.json`.
+For the built-in `haruka-academy` world, select **Customize gameplay & plugins → Extensions → Mio’s School Day** before starting, or run `node cli/play.ts --demo --new --world haruka-academy --with schedules --language en`. Stay in class through lunch, then visit the literature clubroom after school. To advance the clock without narration, install and enable [Shift Bell](../../examples/shift-bell/README.md) under **Additional plugins**.
+
+## Add a timetable
+
+The [bundled extension](world.json) supplies [Mio’s schedule](entries.en.json). To add Rin, save this as `rin/world.json` in your packs directory and select both extensions in an English game.
 
 ```json
 {
-  "entries": [
-    {
-      "person": "Mio Kamishiro",
-      "slots": [
-        { "part": "Morning", "days": [1, 2, 3, 4, 5], "place": "Class 2-B", "activity": "Class" },
-        { "part": "Lunch", "place": "School Library", "activity": "Reading" },
-        { "part": "After School", "place": "Literature Clubroom", "activity": "Rehearsal" }
-      ]
+  "title": { "en": "Rin’s School Day" },
+  "extends": "haruka-academy",
+  "plugins": ["covel.schedules"],
+  "settings": {
+    "covel.schedules": {
+      "entries": [{
+        "person": "asakura-rin",
+        "stayWhileEngaged": false,
+        "slots": [
+          { "part": "Morning", "place": "classroom-2b" },
+          { "part": "Club Hours", "place": "library" }
+        ]
+      }]
     }
-  ]
+  }
 }
 ```
 
-Use the world's own clock or travel controls to try it. Stay in class through lunch to see the farewell cue, then visit the clubroom after school to meet Mio again.
+In your own world, enable `official.time`, `covel.schedules` and `official.scene`. List the timetable before the scene so the first scene description includes any arrivals.
 
 ## Schedule rules
 
