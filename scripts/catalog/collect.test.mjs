@@ -41,10 +41,10 @@ function source(extra = {}) {
 }
 const extract = (files, options = {}) => extractPlugins({ repo: repo(), ...files, config, discovery: "topic", commitSha: "a".repeat(40), ...options });
 
-test("local manifests generate five Covel 0.1+ sandbox example plugins with installer fields", async () => {
+test("local manifests generate official and example Covel 0.1+ sandbox plugins with installer fields", async () => {
   const catalog = await collectLocal(inputs);
-  assert.equal(catalog.stats.packages, 5);
-  assert.equal(catalog.stats.indexed, 5);
+  assert.equal(catalog.stats.packages, 8);
+  assert.equal(catalog.stats.indexed, 8);
   assert.equal(catalog.stats.issues, 0);
   for (const entry of catalog.entries) {
     assert.equal(entry.stars, null);
@@ -55,16 +55,23 @@ test("local manifests generate five Covel 0.1+ sandbox example plugins with inst
     assert.equal(entry.ref, "main");
     assert.ok(entry.id.startsWith("covel."));
     assert.deepEqual(entry.locales, ["en-US", "zh-CN"]);
-    assert.equal(entry.version, "1.0.1-demo");
     assert.ok(!entry.legacyMetadata);
-    assert.ok(entry.tags.includes("demo"));
-    assert.match(entry.name, / -demo$/);
-    assert.match(entry.description, /^Test build\. .*may change at any time\./);
-    assert.match(entry.translations["zh-CN"].name, / -demo$/);
-    assert.match(entry.translations["zh-CN"].description, /^测试版，.*随时可能更改。/);
+    if (entry.path.startsWith("examples/")) {
+      assert.equal(entry.version, "1.0.1-demo");
+      assert.ok(entry.tags.includes("demo"));
+      assert.match(entry.name, / -demo$/);
+      assert.match(entry.description, /^Test build\. .*may change at any time\./);
+      assert.match(entry.translations["zh-CN"].name, / -demo$/);
+      assert.match(entry.translations["zh-CN"].description, /^测试版，.*随时可能更改。/);
+    } else {
+      assert.ok(entry.path.startsWith("plugins/"));
+      assert.equal(entry.version, "0.1.0");
+      assert.ok(!entry.tags.includes("demo"));
+    }
   }
   assert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), [
-    "covel.courier-board", "covel.field-workshop", "covel.loadout-rack", "covel.shift-bell", "covel.supply-guard",
+    "covel.atlas", "covel.combat-card", "covel.courier-board", "covel.field-workshop",
+    "covel.loadout-rack", "covel.schedules", "covel.shift-bell", "covel.supply-guard",
   ]);
 });
 

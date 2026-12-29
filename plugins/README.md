@@ -13,6 +13,14 @@ Because of this architectural change, the four legacy Node/HTTP plugins from ear
 
 Future optional pure-logic or theme plugins maintained by the Covel team will live in this directory using the `plugin.json` + `index.ts` sandbox format.
 
+### Available Official Optional Plugins
+
+| Plugin | Plugin ID | Focus |
+| --- | --- | --- |
+| [Route Atlas](atlas/README.md) | `covel.atlas` | Deterministic route travel with time costs, conditions, exploration tracking, and optional encounter narration via `narration@1/continue`. |
+| [Card Duel](combat-card/README.md) | `covel.combat-card` | Seeded 0-LLM tactical card combat (`slot: "combat"`) that swaps cleanly into any world using `combat@1`. |
+| [NPC Timetables](schedules/README.md) | `covel.schedules` | Clock-driven NPC schedules across shifts and days with graceful exit cues while engaged. |
+
 For working Covel `0.1+` authoring examples, see [`examples/`](../examples/):
 
 | Example | Plugin ID | Focus |
