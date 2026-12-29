@@ -1,0 +1,18 @@
+{
+  "settings.routes": "Travel routes",
+  "settings.places": "Map coordinates",
+  "title": "Atlas · {name} · {visited} of {discovered} places visited",
+  "empty": "No routes leave this location.",
+  "route": "{name} ({parts, plural, one {# shift} other {# shifts}})",
+  "storyRoute": "{name} ({parts, plural, one {# shift} other {# shifts}} + narration)",
+  "visited": "Visited",
+  "new": "Unvisited",
+  "closed": "Departs only at {parts}",
+  "missing": "Requires item {item}",
+  "condition": "World condition not met",
+  "stale": "Your location or time has changed. Check the routes again.",
+  "arrival": "Reached {name} after {parts, plural, one {# shift} other {# shifts}}.",
+  "encounter": "Reached {name} after {parts, plural, one {# shift} other {# shifts}}. {hazard}",
+  "fact": "At {time} the journey just ended ({route}). {hazard}",
+  "rule": "Atlas already moved the scene and advanced the clock for this journey. Do not repeat that move or time skip."
+}

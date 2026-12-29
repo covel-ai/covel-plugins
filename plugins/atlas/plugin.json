@@ -1,0 +1,15 @@
+{
+  "id": "covel.atlas",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "gameplay",
+  "tags": ["travel", "exploration", "time"],
+  "author": { "name": "Covel Contributors", "url": "https://github.com/covel-ai" },
+  "uses": ["scene@1", "time@1", "activity@1", "items@1", "values@1", "narration@1"],
+  "title": { "en": "Atlas", "zh": "行旅地图" },
+  "summary": {
+    "en": "Choose a route by travel time, departure window and supplies. Ordinary trips need no model. Routes marked + narration can trigger paid model calls on arrival.",
+    "zh": "按耗时、出发时段和随身物品选择路线。日常赶路不调用模型。选择标有「含旁白」的路线后，抵达时可能会调用付费模型。"
+  }
+}

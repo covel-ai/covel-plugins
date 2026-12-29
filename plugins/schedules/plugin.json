@@ -1,0 +1,21 @@
+{
+  "id": "covel.schedules",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "world",
+  "tags": ["time", "scene", "npc", "schedules"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": ["time@1", "scene@1"],
+  "title": {
+    "en": "NPC Timetables",
+    "zh": "角色日程表"
+  },
+  "summary": {
+    "en": "Characters follow the world clock. See where to meet them next and give them time to say goodbye.",
+    "zh": "角色按世界时钟作息。查看下次能在哪里遇见他们，也给正在交谈的人留出道别的时间。"
+  }
+}

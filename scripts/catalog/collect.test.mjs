@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { collectLocal, collectRemote, loadInputs, root } from "./collect.mjs";
 import { extractPlugins, validatePluginPackage } from "./metadata.mjs";
@@ -41,10 +41,10 @@ function source(extra = {}) {
 }
 const extract = (files, options = {}) => extractPlugins({ repo: repo(), ...files, config, discovery: "topic", commitSha: "a".repeat(40), ...options });
 
-test("local manifests generate five Covel 0.1+ sandbox example plugins with installer fields", async () => {
+test("local manifests generate official and example Covel 0.1+ sandbox plugins with installer fields", async () => {
   const catalog = await collectLocal(inputs);
-  assert.equal(catalog.stats.packages, 5);
-  assert.equal(catalog.stats.indexed, 5);
+  assert.equal(catalog.stats.packages, 8);
+  assert.equal(catalog.stats.indexed, 8);
   assert.equal(catalog.stats.issues, 0);
   for (const entry of catalog.entries) {
     assert.equal(entry.stars, null);
@@ -55,16 +55,23 @@ test("local manifests generate five Covel 0.1+ sandbox example plugins with inst
     assert.equal(entry.ref, "main");
     assert.ok(entry.id.startsWith("covel."));
     assert.deepEqual(entry.locales, ["en-US", "zh-CN"]);
-    assert.equal(entry.version, "1.0.1-demo");
     assert.ok(!entry.legacyMetadata);
-    assert.ok(entry.tags.includes("demo"));
-    assert.match(entry.name, / -demo$/);
-    assert.match(entry.description, /^Test build\. .*may change at any time\./);
-    assert.match(entry.translations["zh-CN"].name, / -demo$/);
-    assert.match(entry.translations["zh-CN"].description, /^测试版，.*随时可能更改。/);
+    if (entry.path.startsWith("examples/")) {
+      assert.equal(entry.version, "1.0.1-demo");
+      assert.ok(entry.tags.includes("demo"));
+      assert.match(entry.name, / -demo$/);
+      assert.match(entry.description, /^Test build\. .*may change at any time\./);
+      assert.match(entry.translations["zh-CN"].name, / -demo$/);
+      assert.match(entry.translations["zh-CN"].description, /^测试版，.*随时可能更改。/);
+    } else {
+      assert.ok(entry.path.startsWith("plugins/"));
+      assert.equal(entry.version, "0.1.0");
+      assert.ok(!entry.tags.includes("demo"));
+    }
   }
   assert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), [
-    "covel.courier-board", "covel.field-workshop", "covel.loadout-rack", "covel.shift-bell", "covel.supply-guard",
+    "covel.atlas", "covel.combat-card", "covel.courier-board", "covel.field-workshop",
+    "covel.loadout-rack", "covel.schedules", "covel.shift-bell", "covel.supply-guard",
   ]);
 });
 
@@ -83,7 +90,11 @@ test("every official example validates its ZIP layout without executing code", a
       for (const file of await readdir(path.join(root, entry.path, relative), { withFileTypes: true })) {
         const name = path.posix.join(relative, file.name);
         if (file.isDirectory()) await walk(name);
-        else if (file.isFile()) files.set(name, { data: await readFile(path.join(root, entry.path, name)), mode: "100644" });
+        else if (file.isFile()) {
+          const full = path.join(root, entry.path, name);
+          const info = await stat(full);
+          files.set(name, { data: await readFile(full), mode: (info.mode & 0o111) ? "100755" : "100644" });
+        }
       }
     }
     await walk();

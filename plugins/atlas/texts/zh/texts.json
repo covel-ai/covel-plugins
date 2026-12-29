@@ -1,0 +1,18 @@
+{
+  "settings.routes": "旅行路线",
+  "settings.places": "地图坐标",
+  "title": "行旅地图 · {name} · 已到访 {visited}/{discovered} 处",
+  "empty": "此处没有可前往其他地点的路线。",
+  "route": "{name}（{parts} 个时段）",
+  "storyRoute": "{name}（{parts} 个时段，含旁白）",
+  "visited": "已到访",
+  "new": "未到访",
+  "closed": "仅可在以下时段出发：{parts}",
+  "missing": "需携带物品「{item}」",
+  "condition": "尚未满足通行条件",
+  "stale": "地点或时间已变，请重新查看路线。",
+  "arrival": "经过 {parts} 个时段，抵达{name}。",
+  "encounter": "经过 {parts} 个时段，抵达{name}。{hazard}",
+  "fact": "{time}，刚刚走完「{route}」这段路。{hazard}",
+  "rule": "通过行旅地图完成的旅行已经切换场景并推进时钟，请勿重复移动或扣除时间。"
+}

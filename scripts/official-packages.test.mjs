@@ -12,7 +12,12 @@ const EXAMPLES = [
   "examples/supply-guard",
   "examples/loadout-rack",
   "examples/courier-board",
-  "examples/shift-bell"
+  "examples/shift-bell",
+];
+const OFFICIAL_PLUGINS = [
+  "plugins/atlas",
+  "plugins/combat-card",
+  "plugins/schedules",
 ];
 
 async function collectFiles(dir, prefix = "") {
@@ -26,7 +31,8 @@ async function collectFiles(dir, prefix = "") {
   return out;
 }
 
-for (const folder of EXAMPLES) {
+for (const folder of [...EXAMPLES, ...OFFICIAL_PLUGINS]) {
+  const isExample = folder.startsWith("examples/");
   test(`${folder} follows Covel 0.1+ sandboxed plugin layout`, async () => {
     const dir = path.join(root, folder);
     const files = await collectFiles(dir);
@@ -45,16 +51,19 @@ for (const folder of EXAMPLES) {
     assert.ok(!manifest.id.startsWith("official."));
     assert.equal(manifest.covel, ">=0.1.0-0");
     assert.equal(manifest.license, "MIT");
+    assert.ok(manifest.author?.name);
     assert.ok(manifest.title?.en && manifest.title?.zh);
     assert.ok(manifest.summary?.en && manifest.summary?.zh);
-    assert.ok(manifest.uses.includes("activity@1"));
-    const world = JSON.parse(await readFile(path.join(dir, "world.json"), "utf8"));
-    assert.ok(world.plugins.includes(manifest.id));
-    assert.match(world.title.en, / -demo$/);
-    assert.match(world.title.zh, / -demo$/);
-    assert.match(world.summary.en, /^Test build\. .*may change at any time\./);
-    assert.match(world.summary.zh, /^测试版，.*随时可能更改。/);
-    assert.ok(world.settings["official.narrator"].openings[0].text.file.zh);
+    if (isExample) {
+      assert.ok(manifest.uses.includes("activity@1"));
+      const world = JSON.parse(await readFile(path.join(dir, "world.json"), "utf8"));
+      assert.ok(world.plugins.includes(manifest.id));
+      assert.match(world.title.en, / -demo$/);
+      assert.match(world.title.zh, / -demo$/);
+      assert.match(world.summary.en, /^Test build\. .*may change at any time\./);
+      assert.match(world.summary.zh, /^测试版，.*随时可能更改。/);
+      assert.ok(world.settings["official.narrator"].openings[0].text.file.zh);
+    }
 
     const enTexts = JSON.parse(await readFile(path.join(dir, "texts/en/texts.json"), "utf8"));
     const zhTexts = JSON.parse(await readFile(path.join(dir, "texts/zh/texts.json"), "utf8"));
@@ -62,8 +71,9 @@ for (const folder of EXAMPLES) {
 
     let sandboxBytes = 0;
     for (const rel of files) {
-      if (!/\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/.test(rel)) continue;
       const info = await stat(path.join(dir, rel));
+      assert.equal(info.mode & 0o111, 0, `${rel} must not ship executable host scripts inside a plugin package`);
+      if (!/\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/.test(rel)) continue;
       sandboxBytes += info.size;
       if (/\.[cm]?[jt]s$/.test(rel)) {
         const source = await readFile(path.join(dir, rel), "utf8");
