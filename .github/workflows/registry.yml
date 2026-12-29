@@ -5,9 +5,14 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: registry-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  registry:
+  check:
+    name: Validate registry and offline build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,8 +26,94 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check
+      - run: pnpm test
       - run: pnpm test:catalog
       - run: pnpm collect:local
       - run: pnpm build:site
-      - run: pnpm exec playwright install --with-deps chromium
+
+  site:
+    name: Site browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Resolve Playwright version
+        id: pw
+        shell: bash
+        run: echo "version=$(node -p 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium headless shell and CJK fonts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.local/share/fonts/covel-ci
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-shell-cjk-${{ steps.pw.outputs.version }}
+      - name: Ensure Chromium headless shell, shared libraries, and CJK fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          find_shell() {
+            find "$HOME/.cache/ms-playwright" -path '*/chromium_headless_shell-*/*' -type f \( -name chrome-headless-shell -o -name headless_shell \) 2>/dev/null || true
+          }
+          check_ldd() {
+            local out
+            out="$(ldd "$@" 2>&1)" || return 1
+            ! grep -Fq 'not found' <<< "$out"
+          }
+          has_cjk_fonts() {
+            [[ -n "$(fc-list :lang=zh 2>/dev/null || true)" && -n "$(fc-list :lang=ja 2>/dev/null || true)" ]]
+          }
+
+          mapfile -t bins < <(find_shell)
+          if [[ "${#bins[@]}" -eq 0 ]]; then
+            pnpm exec playwright install --only-shell chromium
+            mapfile -t bins < <(find_shell)
+          fi
+          if [[ "${#bins[@]}" -eq 0 ]]; then
+            echo "::error::Chromium headless shell executable not found under $HOME/.cache/ms-playwright"
+            exit 1
+          fi
+          for bin in "${bins[@]}"; do
+            if [[ ! -x "$bin" ]]; then
+              echo "::error::Chromium headless shell is not executable: $bin"
+              exit 1
+            fi
+          done
+
+          if ! check_ldd "${bins[@]}"; then
+            pnpm exec playwright install-deps chromium
+            if ! ldd_out="$(ldd "${bins[@]}" 2>&1)" || grep -Fq 'not found' <<< "$ldd_out"; then
+              echo "::error::Missing Chromium shared libraries after install-deps:"
+              printf '%s\n' "$ldd_out"
+              exit 1
+            fi
+          fi
+
+          font_dir="$HOME/.local/share/fonts/covel-ci"
+          if [[ -d "$font_dir" ]]; then
+            fc-cache -f "$font_dir"
+          fi
+          if ! has_cjk_fonts; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei fonts-ipafont-gothic
+            mkdir -p "$font_dir"
+            while IFS= read -r f; do
+              [[ -f "$f" ]] && cp -f "$f" "$font_dir/"
+            done < <(dpkg -L fonts-wqy-zenhei fonts-ipafont-gothic | grep -E '\.(ttf|ttc|otf)$' || true)
+            fc-cache -f "$font_dir"
+            if ! has_cjk_fonts; then
+              echo "::error::CJK fonts still unavailable after installation (zh/ja)"
+              exit 1
+            fi
+          fi
       - run: pnpm test:site
