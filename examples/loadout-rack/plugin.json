@@ -1,13 +1,14 @@
 {
   "id": "covel.loadout-rack",
-  "version": "1.0.0",
+  "version": "1.0.1-demo",
   "covel": ">=0.1.0-0",
   "license": "MIT",
   "category": "gameplay",
   "tags": [
     "equipment",
     "inventory",
-    "checks"
+    "checks",
+    "demo"
   ],
   "author": {
     "name": "Covel Contributors",
@@ -18,11 +19,11 @@
     "activity@1"
   ],
   "title": {
-    "en": "Loadout Rack",
-    "zh": "整套换装"
+    "en": "Loadout Rack -demo",
+    "zh": "整套换装 -demo"
   },
   "summary": {
-    "en": "Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.",
-    "zh": "保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。"
+    "en": "Test build. Features may change at any time. Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.",
+    "zh": "测试版，功能随时可能更改。保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。"
   }
 }

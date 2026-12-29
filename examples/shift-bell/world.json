@@ -1,11 +1,11 @@
 {
   "title": {
-    "en": "Six Hours to First Light",
-    "zh": "日出前的六个小时"
+    "en": "Six Hours to First Light -demo",
+    "zh": "日出前的六个小时 -demo"
   },
   "summary": {
-    "en": "Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.",
-    "zh": "按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。"
+    "en": "Test build. Content and rules may change at any time. Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.",
+    "zh": "测试版，内容和玩法随时可能更改。按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。"
   },
   "main": "official.narrator",
   "plugins": [

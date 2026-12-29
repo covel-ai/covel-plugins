@@ -50,6 +50,10 @@ for (const folder of EXAMPLES) {
     assert.ok(manifest.uses.includes("activity@1"));
     const world = JSON.parse(await readFile(path.join(dir, "world.json"), "utf8"));
     assert.ok(world.plugins.includes(manifest.id));
+    assert.match(world.title.en, / -demo$/);
+    assert.match(world.title.zh, / -demo$/);
+    assert.match(world.summary.en, /^Test build\. .*may change at any time\./);
+    assert.match(world.summary.zh, /^测试版，.*随时可能更改。/);
     assert.ok(world.settings["official.narrator"].openings[0].text.file.zh);
 
     const enTexts = JSON.parse(await readFile(path.join(dir, "texts/en/texts.json"), "utf8"));

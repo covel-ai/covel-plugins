@@ -1,11 +1,11 @@
 {
   "title": {
-    "en": "Two Meals Short",
-    "zh": "还缺两份口粮"
+    "en": "Two Meals Short -demo",
+    "zh": "还缺两份口粮 -demo"
   },
   "summary": {
-    "en": "Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock.",
-    "zh": "为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。"
+    "en": "Test build. Content and rules may change at any time. Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock.",
+    "zh": "测试版，内容和玩法随时可能更改。为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。"
   },
   "main": "official.narrator",
   "plugins": [

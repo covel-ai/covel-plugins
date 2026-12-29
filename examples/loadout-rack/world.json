@@ -1,11 +1,11 @@
 {
   "title": {
-    "en": "The Understudy",
-    "zh": "替身演员的两场戏"
+    "en": "The Understudy -demo",
+    "zh": "替身演员的两场戏 -demo"
   },
   "summary": {
-    "en": "Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.",
-    "zh": "保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。"
+    "en": "Test build. Content and rules may change at any time. Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.",
+    "zh": "测试版，内容和玩法随时可能更改。保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。"
   },
   "main": "official.narrator",
   "plugins": [

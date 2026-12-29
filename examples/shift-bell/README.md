@@ -1,6 +1,8 @@
-# Shift Bell
+# Shift Bell -demo
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Test build. This plugin and its sample game may change at any time.**
 
 Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.
 

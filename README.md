@@ -53,13 +53,15 @@ The collection and download service never executes submitted third-party code. I
 
 Each package includes a bilingual mini-game with a fixed opening. No model is necessary. Start **The Broken Hoist** with Supply Guard and Shift Bell enabled as extra plugins. Reserve two hemp, set a one-shift reminder, then braid the largest batch of rope. Two hemp should remain and the reminder should ring when work ends.
 
+> **All five plugins and their sample games are test builds. Features may change at any time.**
+
 | Plugin | ID | What you can do |
 | --- | --- | --- |
-| [Field Workshop](examples/field-workshop/README.md) | `covel.field-workshop` | Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location. |
-| [Supply Guard](examples/supply-guard/README.md) | `covel.supply-guard` | Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock. |
-| [Loadout Rack](examples/loadout-rack/README.md) | `covel.loadout-rack` | Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact. |
-| [Courier Board](examples/courier-board/README.md) | `covel.courier-board` | Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work. |
-| [Shift Bell](examples/shift-bell/README.md) | `covel.shift-bell` | Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump. |
+| [Field Workshop -demo](examples/field-workshop/README.md) | `covel.field-workshop` | Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location. |
+| [Supply Guard -demo](examples/supply-guard/README.md) | `covel.supply-guard` | Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock. |
+| [Loadout Rack -demo](examples/loadout-rack/README.md) | `covel.loadout-rack` | Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact. |
+| [Courier Board -demo](examples/courier-board/README.md) | `covel.courier-board` | Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work. |
+| [Shift Bell -demo](examples/shift-bell/README.md) | `covel.shift-bell` | Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump. |
 
 The previous notes and choice-advisor examples have been retired. Keep their original packages if existing saves depend on them.
 

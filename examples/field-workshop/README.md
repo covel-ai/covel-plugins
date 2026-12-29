@@ -1,6 +1,8 @@
-# Field Workshop
+# Field Workshop -demo
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Test build. This plugin and its sample game may change at any time.**
 
 Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location.
 

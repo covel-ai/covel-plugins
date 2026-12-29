@@ -55,11 +55,17 @@ test("local manifests generate five Covel 0.1+ sandbox example plugins with inst
     assert.equal(entry.ref, "main");
     assert.ok(entry.id.startsWith("covel."));
     assert.deepEqual(entry.locales, ["en-US", "zh-CN"]);
+    assert.equal(entry.version, "1.0.1-demo");
+    assert.ok(!entry.legacyMetadata);
+    assert.ok(entry.tags.includes("demo"));
+    assert.match(entry.name, / -demo$/);
+    assert.match(entry.description, /^Test build\. .*may change at any time\./);
+    assert.match(entry.translations["zh-CN"].name, / -demo$/);
+    assert.match(entry.translations["zh-CN"].description, /^测试版，.*随时可能更改。/);
   }
   assert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), [
     "covel.courier-board", "covel.field-workshop", "covel.loadout-rack", "covel.shift-bell", "covel.supply-guard",
   ]);
-  assert.ok(catalog.entries.every((e) => e.version === "1.0.0" && !e.legacyMetadata));
 });
 
 test("migration metadata is attached only to a matching repository and path", async () => {

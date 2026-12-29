@@ -1,13 +1,14 @@
 {
   "id": "covel.shift-bell",
-  "version": "1.0.0",
+  "version": "1.0.1-demo",
   "covel": ">=0.1.0-0",
   "license": "MIT",
   "category": "tools",
   "tags": [
     "time",
     "planning",
-    "reminders"
+    "reminders",
+    "demo"
   ],
   "author": {
     "name": "Covel Contributors",
@@ -18,11 +19,11 @@
     "activity@1"
   ],
   "title": {
-    "en": "Shift Bell",
-    "zh": "时段提醒"
+    "en": "Shift Bell -demo",
+    "zh": "时段提醒 -demo"
   },
   "summary": {
-    "en": "Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.",
-    "zh": "按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。"
+    "en": "Test build. Features may change at any time. Schedule one-off or repeating reminders on the world clock. Wait until a chosen shift and catch every due alarm, even across a time jump.",
+    "zh": "测试版，功能随时可能更改。按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。"
   }
 }

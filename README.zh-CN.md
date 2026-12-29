@@ -53,13 +53,15 @@ node cli/pack.ts trust covel.field-workshop
 
 每个安装包都带一局双语小游戏，使用固定开场，无需模型。可以先开「断索升降机」，在开局的附加插件中同时启用「物资预留」和「时段提醒」。留两束麻，设置一个时段的提醒，再批量编绳。做完后，背包里会留下两束麻，提醒也会同时响起。
 
+> **以下五个插件和配套演示均为测试版，功能随时可能更改。**
+
 | 插件 | ID | 玩法 |
 | --- | --- | --- |
-| [随行工坊](examples/field-workshop/README.zh-CN.md) | `covel.field-workshop` | 先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。 |
-| [物资预留](examples/supply-guard/README.zh-CN.md) | `covel.supply-guard` | 为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。 |
-| [整套换装](examples/loadout-rack/README.zh-CN.md) | `covel.loadout-rack` | 保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。 |
-| [限时委托板](examples/courier-board/README.zh-CN.md) | `covel.courier-board` | 接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。 |
-| [时段提醒](examples/shift-bell/README.zh-CN.md) | `covel.shift-bell` | 按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。 |
+| [随行工坊 -demo](examples/field-workshop/README.zh-CN.md) | `covel.field-workshop` | 先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。 |
+| [物资预留 -demo](examples/supply-guard/README.zh-CN.md) | `covel.supply-guard` | 为下一趟差事预留物资，背包一有变动就能看到缺口。随行工坊会避开预留的那一份。 |
+| [整套换装 -demo](examples/loadout-rack/README.zh-CN.md) | `covel.loadout-rack` | 保存三套装备，对照效果后整套切换。缺少任何一件，都保留当前穿戴。 |
+| [限时委托板 -demo](examples/courier-board/README.zh-CN.md) | `covel.courier-board` | 接下委托，在期限前找到收件人并交付背包里的货物。履约能获得报酬、建立人脉并解锁后续差事。 |
+| [时段提醒 -demo](examples/shift-bell/README.zh-CN.md) | `covel.shift-bell` | 按世界时钟设置一次性或循环提醒，也可以直接等到指定时段。一次跨过多个时段也能收到提醒。 |
 
 以前的笔记与选项推荐示例不再随当前版本分发。旧存档仍需原插件，换用新插件前请保留旧包。
 

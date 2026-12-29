@@ -1,13 +1,14 @@
 {
   "id": "covel.field-workshop",
-  "version": "1.0.0",
+  "version": "1.0.1-demo",
   "covel": ">=0.1.0-0",
   "license": "MIT",
   "category": "gameplay",
   "tags": [
     "crafting",
     "inventory",
-    "time"
+    "time",
+    "demo"
   ],
   "author": {
     "name": "Covel Contributors",
@@ -22,11 +23,11 @@
     "field-recipes@1"
   ],
   "title": {
-    "en": "Field Workshop",
-    "zh": "随行工坊"
+    "en": "Field Workshop -demo",
+    "zh": "随行工坊 -demo"
   },
   "summary": {
-    "en": "Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location.",
-    "zh": "先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。"
+    "en": "Test build. Features may change at any time. Check ingredients and reserves, then turn spare stock into working gear in one shift. Recipes can depend on the current location.",
+    "zh": "测试版，功能随时可能更改。先看缺料和预留量，再用一个时段把余料做成装备或补给。配方可以限定制作地点。"
   }
 }

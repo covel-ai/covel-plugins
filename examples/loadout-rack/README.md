@@ -1,6 +1,8 @@
-# Loadout Rack
+# Loadout Rack -demo
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Test build. This plugin and its sample game may change at any time.**
 
 Save three equipment sets, compare their effects and restore a whole set in one action. A missing piece leaves your current gear intact.
 

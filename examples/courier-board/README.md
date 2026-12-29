@@ -1,6 +1,8 @@
-# Courier Board
+# Courier Board -demo
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Test build. This plugin and its sample game may change at any time.**
 
 Accept a job, find the recipient and hand over actual cargo before the deadline. Deliveries pay out, build ties and unlock further work.
 

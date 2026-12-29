@@ -1,6 +1,8 @@
-# Supply Guard
+# Supply Guard -demo
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Test build. This plugin and its sample game may change at any time.**
 
 Set aside supplies for a job, see shortages as the bag changes, and keep the workshop from using the last of your stock.
 
