@@ -1,0 +1,13 @@
+{
+  "title": "Timetable · {part}",
+  "at": "{place}",
+  "activity": "{place} · {activity}",
+  "leaving": "Needs to head to {place} soon",
+  "goodbye": "Getting ready to leave",
+  "free": "Off duty",
+  "next": "{days, plural, =0 {Next} =1 {Tomorrow} other {In # days}} · {part}",
+  "fact": "{name} · {detail}",
+  "plan": "{name} plans to be at {detail} ({days, plural, =0 {today} =1 {tomorrow} other {in # days}}, {part}).",
+  "rule": "The timetable handles scheduled arrivals and departures. Let anyone preparing to leave say goodbye. Plans do not establish presence.",
+  "settings.entries": "NPC timetables"
+}
