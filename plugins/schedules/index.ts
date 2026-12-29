@@ -19,14 +19,33 @@ const settings = z.strictObject({
   "Each person needs a single timetable");
 const uses = { clocks: every(time), scenes: every(scene) };
 const state = {
-  last: z.object({ elapsed: z.int(), place: z.string(), leaving: z.array(z.string()) }).nullable().default(null),
+  last: z.object({
+    elapsed: z.int(),
+    place: z.string(),
+    leaving: z.array(z.string()),
+    entries: z.array(z.string()).optional(),
+    known: z.record(z.string(), z.string()).optional(),
+  }).nullable().default(null),
 };
 type C = Ctx<typeof uses, typeof state, typeof settings>;
 type Slot = z.infer<typeof slot>;
 type Clock = z.infer<typeof time.methods.now.output>;
+type Present = z.infer<typeof scene.methods.current.output>["present"][number];
 
 // Elapsed days keep the seven-day cycle intact across month and year boundaries.
 const matches = (slot: Slot, days: number) => !slot.days || slot.days.includes(days % 7 + 1);
+const matchPresent = (list: Present[], person: string) => {
+  const key = person.toLowerCase();
+  return list.find(p => p.id.toLowerCase() === key)
+    ?? list.find(p => p.name.toLowerCase() === key || p.aliases.some(alias => alias.toLowerCase() === key));
+};
+const rememberPresent = (known: Record<string, string>, list: Present[]) => {
+  for (const p of list) {
+    known[p.id.toLowerCase()] = p.id;
+    known[p.name.toLowerCase()] = p.id;
+    for (const alias of p.aliases) known[alias.toLowerCase()] = p.id;
+  }
+};
 
 function upcoming(slots: Slot[], clock: Clock) {
   const index = clock.parts.indexOf(clock.part);
@@ -49,41 +68,85 @@ async function timetable(ctx: C) {
   const here = await stage.current(null);
   if (!here.place) return;
   const last = await ctx.state.get("last");
-  const synced = last?.elapsed === now.elapsed && last.place === here.place;
+  const known: Record<string, string> = { ...(last?.known ?? {}) };
+  rememberPresent(known, here.present);
+  const entryKeys = ctx.settings.entries.map(e => e.person.toLowerCase());
+  const sameSlot = last?.elapsed === now.elapsed && last.place === here.place;
+  const synced = sameSlot && last.entries !== undefined && entryKeys.every(k => last.entries!.includes(k));
   const local = (place?: string) => place !== undefined && (place === here.place || place === here.placeName);
-  const people = ctx.settings.entries.map(({ person, slots, stayWhileEngaged }) => {
+  const seenIds = new Set<string>();
+  const people = [];
+  for (const { person, slots, stayWhileEngaged } of ctx.settings.entries) {
     const key = person.toLowerCase();
-    const present = here.present.find(p => p.id.toLowerCase() === key)
-      ?? here.present.find(p => p.name.toLowerCase() === key || p.aliases.some(alias => alias.toLowerCase() === key));
+    const present = matchPresent(here.present, person);
+    const canonId = present?.id ?? known[key];
+    // Deduplicate entries that resolve to the same character (e.g. id plus display name/alias).
+    if (canonId) {
+      if (seenIds.has(canonId)) continue;
+      seenIds.add(canonId);
+    }
     const current = slots.find(s => s.part === now.part && matches(s, now.days));
-    const leaving = Boolean(present && synced && last.leaving.includes(present.id));
-    return { person, slots, stayWhileEngaged, present, current, leaving };
-  });
-  return { now, stage, place: here.place, local, last, synced, people };
+    const leaving = Boolean(present && sameSlot && last.leaving.includes(present.id));
+    people.push({ person, key, slots, stayWhileEngaged, present, current, leaving });
+  }
+  return { now, stage, place: here.place, present: here.present, known, entryKeys, sameSlot, local, last, synced, people };
 }
 type Table = NonNullable<Awaited<ReturnType<typeof timetable>>>;
 
 async function sync(ctx: C, table: Table, before?: number) {
-  const { now, stage, place, local, last, people } = table;
-  if (table.synced) return;
+  const { now, stage, place, entryKeys, sameSlot, local, last, people } = table;
+  const entered = new Set<string>();
+  if (table.synced) return { entered };
   // Only a single-shift, same-day clock step gives someone one shift to say goodbye.
   const grace = before !== undefined && now.elapsed - before === 1 && before === (last?.elapsed ?? 0) && (!last || last.place === place)
     && now.parts.indexOf(now.part) > 0;
-  const leaving: string[] = [];
-  for (const { person, present, current, stayWhileEngaged } of people) {
-    if (local(current?.place) === Boolean(present)) continue;
+  let livePresent = table.present;
+  const known: Record<string, string> = { ...table.known };
+  const priorKeys = sameSlot && last?.entries ? new Set(last.entries) : undefined;
+  const leaving = sameSlot ? last!.leaving.filter(id => livePresent.some(p => p.id === id)) : [];
+  const handled = new Set<string>();
+  for (const { person, key, current, stayWhileEngaged } of people) {
+    const present = matchPresent(livePresent, person);
+    const cid = present?.id ?? known[key];
+    if (cid && handled.has(cid)) continue;
+    if (priorKeys?.has(key)) {
+      if (cid) handled.add(cid);
+      continue;
+    }
+    if (present && sameSlot && leaving.includes(present.id)) {
+      handled.add(present.id);
+      continue;
+    }
+    if (local(current?.place) === Boolean(present)) {
+      if (cid) handled.add(cid);
+      continue;
+    }
     if (present && grace && stayWhileEngaged && !last?.leaving.includes(present.id)) {
       leaving.push(present.id);
+      handled.add(present.id);
       continue;
     }
     // Isolate each edit so a watch absence or unknown character cannot veto the whole shift.
     try {
       await stage.cast(present ? { leave: [present.id] } : { enter: [person] });
+      if (present) {
+        handled.add(present.id);
+        livePresent = livePresent.filter(p => p.id !== present.id);
+      } else {
+        livePresent = (await stage.current(null)).present;
+        rememberPresent(known, livePresent);
+        const added = matchPresent(livePresent, person);
+        if (added) {
+          handled.add(added.id);
+          entered.add(added.id);
+        }
+      }
     } catch (error) {
       if (!(error instanceof CovelError) || !["not_allowed", "invalid_input", "not_found"].includes(error.code)) throw error;
     }
   }
-  await ctx.state.set("last", { elapsed: now.elapsed, place, leaving });
+  await ctx.state.set("last", { elapsed: now.elapsed, place, leaving, entries: entryKeys, known });
+  return { entered };
 }
 
 function location(slot?: Slot, leaving = false): Exclude<Text, string> {
@@ -109,9 +172,10 @@ export default definePlugin({ id: "covel.schedules", uses, settings, state })
     async tell(_, ctx) {
       const records: Record<string, string> = {};
       let table = await timetable(ctx);
+      let entered = new Set<string>();
       if (table && !table.synced) {
-        // First use or re-enabled after a jump. Read back the cast that scene actually admitted.
-        await sync(ctx, table);
+        // First use or mid-game extension growth. Read back the cast that scene actually admitted.
+        ({ entered } = await sync(ctx, table));
         table = await timetable(ctx);
       }
       if (!table) return records;
@@ -122,7 +186,8 @@ export default definePlugin({ id: "covel.schedules", uses, settings, state })
         const id = "schedules/" + person;
         if (present && (leaving || table.local(current?.place))) {
           const text = location(current, leaving);
-          records[id] = ctx.t("fact", { name, detail: ctx.t(text.key, text.values) });
+          const factKey = entered.has(present.id) ? "arrived" : "fact";
+          records[id] = ctx.t(factKey, { name, detail: ctx.t(text.key, text.values) });
         }
         if (next) {
           const text = location(next.slot);

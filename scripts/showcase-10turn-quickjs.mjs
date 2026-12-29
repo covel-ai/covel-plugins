@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { after, test } from "node:test";
+import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 assert.ok(process.env.COVEL_DIR, "Set COVEL_DIR to a Covel checkout with dependencies installed");
@@ -11,28 +11,35 @@ const { createKernel, kernel } = await covel("kernel/index.ts");
 const { applyGameplaySelection } = await covel("cli/gameplay.ts");
 const { findPacks } = await covel("cli/packs.ts");
 const { loadPlugins, snapshot } = await covel("cli/plugins.ts");
-const { loadWorld } = await covel("cli/program.ts");
+const { loadExtension, loadWorld } = await covel("cli/program.ts");
 const { grantPermission } = await covel("cli/trust.ts");
 const { modelDemo } = await covel("plugins/model-demo/index.ts");
 const { storageMemory } = await covel("plugins/storage-memory/index.ts");
 
-const scratch = mkdtempSync(join(tmpdir(), "covel-showcase-"));
-after(() => rmSync(scratch, { recursive: true, force: true }));
-const games = join(scratch, "games.db");
+let scratch, packs, plugins, texts;
 const root = resolve(import.meta.dirname, "..");
-const packs = findPacks({ packs: join(root, "plugins") }, join(root, "examples/shift-bell"));
-assert.deepEqual([...packs.errors], []);
-// Use the CLI's consent and QuickJS sandbox path, including manifest uses and slot checks.
-for (const id of ["covel.atlas", "covel.schedules", "covel.combat-card", "covel.shift-bell"]) {
-  const { folder, uses, slot } = packs.plugins.get(id);
-  grantPermission(packs, games, { id, uses, slot, digest: snapshot(folder).digest });
-}
-const { plugins, texts } = await loadPlugins(packs, games);
+
+before(async () => {
+  scratch = mkdtempSync(join(tmpdir(), "covel-showcase-"));
+  const games = join(scratch, "games.db");
+  packs = findPacks({ packs: join(root, "plugins") }, join(root, "examples/shift-bell"));
+  assert.deepEqual([...packs.errors], []);
+  // Use the CLI's consent and QuickJS sandbox path, including manifest uses and slot checks.
+  for (const id of ["covel.atlas", "covel.schedules", "covel.combat-card", "covel.shift-bell"]) {
+    const { folder, uses, slot } = packs.plugins.get(id);
+    grantPermission(packs, games, { id, uses, slot, digest: snapshot(folder).digest });
+  }
+  ({ plugins, texts } = await loadPlugins(packs, games));
+});
+
+after(() => {
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+});
 
 // Stack a data-only extension on the one shipped with the plugin.
-async function extended(world, plugin, additions) {
-  const extra = join(scratch, world + "-extra");
-  mkdirSync(extra);
+async function extended(world, plugin, additions, tag = "extra") {
+  const extra = join(scratch, `${world}-${tag}`);
+  mkdirSync(extra, { recursive: true });
   writeFileSync(join(extra, "world.json"), JSON.stringify({ title: { en: "Extra" }, extends: world, ...additions }));
   const folders = [packs.plugins.get(plugin).folder, extra];
   const { start } = await loadWorld(packs.worlds.get(world).folder, "en", folders, packs);
@@ -170,6 +177,37 @@ test("Haruka Academy: two school days, one goodbye shift and no model calls", as
   await move("classroom-2b");
   await scene("classroom-2b", "Lunch", []);
   assert.equal(requests.length, 0);
+
+  // Mid-game extension growth during an already-synced slot reconciles new cast, avoids duplicate display-name conflicts, and undoes cleanly.
+  const rinOnly = join(scratch, "haruka-rin-only");
+  mkdirSync(rinOnly, { recursive: true });
+  writeFileSync(join(rinOnly, "world.json"), JSON.stringify({
+    title: { en: "Rin" }, extends: "haruka-academy", plugins: ["covel.schedules", "covel.shift-bell"],
+    settings: { "covel.schedules": { entries: [{ person: rin, slots: [{ part: "Morning", place: "classroom-2b" }] }] } },
+  }));
+  const rinStart = applyGameplaySelection((await loadWorld(packs.worlds.get("haruka-academy").folder, "en", [rinOnly], packs)).start, packs);
+  const mid = await play(rinStart, "A quiet day begins.");
+  await mid.call("scene@1/move", { place: "library" });
+  await mid.call("shift-bell@1/wait", { to: "Lunch", at: 0 });
+  assert.deepEqual((await mid.call("scene@1/current")).present.map((p) => p.id), []);
+  // Append Mio's bundled schedule AND a conflicting display-name alias entry for Mio mid-game in the same Lunch/Library slot.
+  const dup = join(scratch, "haruka-dup");
+  mkdirSync(dup, { recursive: true });
+  writeFileSync(join(dup, "world.json"), JSON.stringify({
+    title: { en: "Dup" }, extends: "haruka-academy",
+    settings: { "covel.schedules": { entries: [{ person: "Mio Kamishiro", slots: [{ part: "Dusk", place: "classroom-2b" }] }] } },
+  }));
+  for (const folder of [packs.plugins.get("covel.schedules").folder, dup]) {
+    await mid.call(kernel.name + "/change", await loadExtension(folder, "en", "haruka-academy"));
+  }
+  await mid.call("main@1/respond", { text: "Look around the shelves." });
+  assert.deepEqual((await mid.call("scene@1/current")).present.map((p) => p.id), [mio]);
+  const midNarrate = mid.requests.findLast((r) => r.purpose === "narrate");
+  assert.match(midNarrate.messages.at(-1).text, /Mio Kamishiro has just arrived and is now present/);
+  const [midCard] = await mid.views("covel.schedules");
+  assert.equal(midCard.rows.filter((r) => r.name === "Mio Kamishiro").length, 1);
+  await mid.call(kernel.name + "/undo");
+  assert.deepEqual((await mid.call("scene@1/current")).present.map((p) => p.id), []);
 });
 
 test("Lantern Barrow: a seeded duel replaces D&D and returns the wounded victor to the narrator", async () => {
