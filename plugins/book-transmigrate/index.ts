@@ -30,7 +30,10 @@ type C = Ctx<typeof uses, typeof state, typeof settings>;
 const compass = defineContract("book-transmigrate@1", {
   methods: {
     jump: {
-      input: z.strictObject({ id, narrate: z.boolean().optional() }),
+      input: z.union([
+        z.strictObject({ id, narrate: z.boolean().optional() }),
+        z.strictObject({ id, mode: z.enum(["silent", "narrate"]) }),
+      ]),
       output: z.null(), effect: "write", callers: ["player"],
     },
     peek: { input: z.null(), output: z.null(), effect: "write", callers: ["player"] },
@@ -51,7 +54,9 @@ async function current(ctx: C) {
 
 export default definePlugin({ id: "covel.book-transmigrate", settings, uses, state })
   .provide(compass, {
-    async jump({ id, narrate }, ctx) {
+    async jump(input, ctx) {
+      const { id } = input;
+      const narrate = "mode" in input ? input.mode === "narrate" : input.narrate;
       const index = ctx.settings.chapters.findIndex((c) => c.id === id);
       if (index < 0) throw fail("not_found", ctx.t("unknown"));
       const narrator = ctx.use.narrators[0];
@@ -109,13 +114,23 @@ export default definePlugin({ id: "covel.book-transmigrate", settings, uses, sta
       const revealed = (await ctx.state.get("peeks")).includes(chapter.id);
       const notes = await ctx.state.get("divergences");
       const titles = new Map(chapters.map((c) => [c.id, c.title]));
-      const narrate = ctx.use.narrators.length > 0;
       const options: Extract<BlockInput, { type: "choices" }>["options"] = [
         { label: { key: revealed ? "hide" : "peek" }, call: "book-transmigrate@1/peek", input: null },
       ];
       if (index + 1 < chapters.length) options.push({ label: { key: "next" }, call: "book-transmigrate@1/advance", input: null });
-      for (const { id, title } of chapters) options.push({
-        label: { key: narrate ? "openScene" : "jump", values: { title } }, call: "book-transmigrate@1/jump", input: { id, narrate },
+      const fields: Extract<BlockInput, { type: "form" }>["fields"] = [
+        {
+          kind: "select", name: "id", label: { key: "chapter" }, value: chapter.id,
+          options: chapters.map((c, i) => ({ value: c.id, label: `${i + 1}. ${c.title}` })),
+        },
+      ];
+      const canNarrate = ctx.use.narrators.length > 0;
+      if (canNarrate) fields.push({
+        kind: "select", name: "mode", label: { key: "mode" }, value: "silent",
+        options: [
+          { value: "silent", label: { key: "silent" } },
+          { value: "narrate", label: { key: "openScene" } },
+        ],
       });
       const panels: BlockInput[] = [
         {
@@ -127,6 +142,10 @@ export default definePlugin({ id: "covel.book-transmigrate", settings, uses, sta
           ],
         },
         { type: "choices", layout: { kind: "grid", columns: 2 }, options },
+        {
+          type: "form", title: { key: "jumpHint" }, call: "book-transmigrate@1/jump", fields,
+          input: canNarrate ? {} : { narrate: false }, submit: { key: canNarrate ? "jump" : "silent" },
+        },
         {
           type: "form", title: { key: "record" }, call: "book-transmigrate@1/diverge", input: { at: chapter.id },
           fields: [{ kind: "text", name: "note", label: { key: "note" }, placeholder: { key: "example" } }],
