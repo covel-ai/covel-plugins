@@ -50,4 +50,4 @@ node cli/pack.ts trust covel.atlas
 - 面板通过 `view@1` 显示。玩家操作 `atlas@1/travel` 接收 `{ id, at }`，重新检查出发地、已过时段数、通行条件和 `activity@1` 活动锁。地图只约束从这里发起的旅行。
 - `hazard` 是每次经过都会触发的遭遇文本，玩家可以直接看到。平安抵达也想要旁白时，设置 `narrate: true`。有插件提供 `narration@1` 时，地图会调用 `continue(null)`，由叙述者在下一步读取 `facts@1` 续写。中途停止会保留已完成的行程和待讲述的遭遇，续写成功后由 `after@1` 清除。没有提供方时，显示抵达消息就算处理完毕。
 
-在插件仓库中运行 `COVEL_DIR=/path/to/covel node --test plugins/atlas/test-quickjs`，即可用沙箱和离线模型验证旅行流程。
+在插件仓库中运行 `COVEL_DIR=/path/to/covel node --test scripts/atlas-quickjs.mjs`，即可用沙箱和离线模型验证旅行流程。

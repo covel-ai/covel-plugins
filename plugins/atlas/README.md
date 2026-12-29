@@ -50,4 +50,4 @@ Run `node cli/play.ts --demo --new --world last-boat --language en`. Enter the b
 - The panel uses `view@1`. Its player action `atlas@1/travel` takes `{ id, at }` and rechecks the origin, elapsed clock, gates and `activity@1` locks. Other ways to move the scene are outside Atlas.
 - A `hazard` is player-visible text triggered on every crossing. Use `narrate: true` for a peaceful arrival with narration. If available, `narration@1/continue(null)` queues a separate passage using `facts@1`. Stopping that passage keeps the trip and pending encounter. The `after@1` hook clears it once narrated. Without a provider, the arrival message resolves the encounter immediately.
 
-From the plugin repository, run `COVEL_DIR=/path/to/covel node --test plugins/atlas/test-quickjs` to verify travel with the sandbox and offline model.
+From the plugin repository, run `COVEL_DIR=/path/to/covel node --test scripts/atlas-quickjs.mjs` to verify travel with the sandbox and offline model.

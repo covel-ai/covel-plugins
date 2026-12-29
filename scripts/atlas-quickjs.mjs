@@ -14,8 +14,9 @@ const { readTexts } = await covel("cli/texts.ts");
 const { modelDemo } = await covel("plugins/model-demo/index.ts");
 const { storageMemory } = await covel("plugins/storage-memory/index.ts");
 
-const { files, digest } = snapshot(import.meta.dirname);
-const words = readTexts(resolve(import.meta.dirname, "texts"), files);
+const atlasDir = resolve(import.meta.dirname, "../plugins/atlas");
+const { files, digest } = snapshot(atlasDir);
+const words = readTexts(resolve(atlasDir, "texts"), files);
 const atlas = await sandbox("covel.atlas", digest, files, words);
 const { plugins, texts } = await loadPlugins();
 const silent = definePlugin({ id: "test.silent" }).provide(main, { respond: async () => null, takeOver: async () => null });
@@ -109,6 +110,7 @@ test("the map indexes only discovered places and keeps parallel routes playable"
         { ...outbound, id: "locked", needsItem: "key" },
         { ...outbound, id: "bridge" }, { ...outbound, id: "ferry" },
         { ...outbound, id: "road", to: "gate" },
+        { ...outbound, id: "secret-link", from: "pier", to: "gate" },
         { ...outbound, id: "tunnel", from: "pier", to: "vault" },
       ] },
     },
@@ -116,6 +118,7 @@ test("the map indexes only discovered places and keeps parallel routes playable"
   assert.ok((await game.resume()).ok);
   const map = async () => game.render((await game.views()).find((v) => v.plugin === atlas.id && v.block.type === "choices"));
   const { layout, options } = await map();
+  // Hidden pier->gate edge must stay hidden until pier is visited.
   assert.deepEqual(layout, { kind: "spatial", nodes: [
     { x: 100, y: 70, label: "gate", current: false, option: 2 },
     { x: 0, y: 60, label: "Yard", current: true },
@@ -123,7 +126,9 @@ test("the map indexes only discovered places and keeps parallel routes playable"
   ], edges: [[1, 2], [0, 1]] });
   assert.deepEqual(options.map((o) => o.input.id), ["bridge", "ferry", "road"]);
   assert.ok((await game.call(options[1].call, options[1].input)).ok);
-  assert.partialDeepStrictEqual((await map()).layout.nodes[0], { label: "Secret vault", option: 0 });
+  const afterPier = await map();
+  assert.partialDeepStrictEqual(afterPier.layout.nodes[0], { label: "Secret vault", option: 1 });
+  assert.ok(afterPier.layout.edges.some(([a, b]) => (a === 1 && b === 3) || (a === 3 && b === 1)), "visiting pier reveals pier->gate edge");
 });
 
 test("a main plugin without narration resolves the encounter on the travel step", async () => {

@@ -66,9 +66,9 @@ type Table = NonNullable<Awaited<ReturnType<typeof timetable>>>;
 async function sync(ctx: C, table: Table, before?: number) {
   const { now, stage, place, local, last, people } = table;
   if (table.synced) return;
-  // Only a continuous, same-day clock change gives someone one shift to say goodbye.
-  const grace = before !== undefined && before < now.elapsed && before === (last?.elapsed ?? 0) && (!last || last.place === place)
-    && now.elapsed - before <= now.parts.indexOf(now.part);
+  // Only a single-shift, same-day clock step gives someone one shift to say goodbye.
+  const grace = before !== undefined && now.elapsed - before === 1 && before === (last?.elapsed ?? 0) && (!last || last.place === place)
+    && now.parts.indexOf(now.part) > 0;
   const leaving: string[] = [];
   for (const { person, present, current, stayWhileEngaged } of people) {
     if (local(current?.place) === Boolean(present)) continue;

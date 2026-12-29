@@ -203,7 +203,7 @@ export default definePlugin({ id, uses, state, settings })
             { name: { key: "piles" }, value: `${f.draw.length} / ${f.discard.length}` },
           ],
         } },
-        { place: "focus" as const, block: { type: "choices" as const, layout: { kind: "hand" as const }, options: hand } },
+        ...(hand.length > 0 ? [{ place: "focus" as const, block: { type: "choices" as const, layout: { kind: "hand" as const }, options: hand } }] : []),
         { place: "focus" as const, block: {
           type: "choices" as const,
           options: [

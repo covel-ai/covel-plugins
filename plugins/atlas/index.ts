@@ -45,16 +45,17 @@ type C = Ctx<typeof uses, typeof state, typeof settings>;
 type Route = z.infer<typeof route>;
 type Choices = Extract<BlockInput, { type: "choices" }>;
 
-function mapLayout(settings: C["settings"], discovered: Set<string>, current: string | null, options: Map<string, number>): Choices["layout"] {
+function mapLayout(settings: C["settings"], visited: Set<string>, discovered: Set<string>, current: string | null, options: Map<string, number>): Choices["layout"] {
   const places = settings.places.filter(({ id }) => discovered.has(id));
   if (!places.length) return;
   const indices = new Map(places.map(({ id }, i) => [id, i]));
   const nodes = places.map(({ id, x, y, name }) => ({
     x, y, label: name ?? id, current: id === current, option: options.get(id),
   }));
-  // Parallel and return trips share a line. Only visible endpoints get indices.
+  // Parallel and return trips share a line. Only routes explored from a visited origin appear.
   const edges = new Map<string, [number, number]>();
   for (const route of settings.routes) {
+    if (!visited.has(route.from)) continue;
     const a = indices.get(route.from), b = indices.get(route.to);
     if (a === undefined || b === undefined) continue;
     const pair: [number, number] = a < b ? [a, b] : [b, a];
@@ -161,7 +162,7 @@ export default definePlugin({ id: "covel.atlas", settings, uses, state })
         type: "card", title: { key: "title", values: { name: placeName ?? place ?? "", visited: visited.size, discovered: discovered.size } },
         text: rows.length ? undefined : { key: "empty" }, rows,
       }];
-      const layout = mapLayout(ctx.settings, discovered, place, destinations);
+      const layout = mapLayout(ctx.settings, visited, discovered, place, destinations);
       if (options.length || layout) panels.push({ type: "choices", options, layout });
       return panels.map((block) => ({ place: "panel" as const, block }));
     },

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { collectLocal, collectRemote, loadInputs, root } from "./collect.mjs";
 import { extractPlugins, validatePluginPackage } from "./metadata.mjs";
@@ -90,7 +90,11 @@ test("every official example validates its ZIP layout without executing code", a
       for (const file of await readdir(path.join(root, entry.path, relative), { withFileTypes: true })) {
         const name = path.posix.join(relative, file.name);
         if (file.isDirectory()) await walk(name);
-        else if (file.isFile()) files.set(name, { data: await readFile(path.join(root, entry.path, name)), mode: "100644" });
+        else if (file.isFile()) {
+          const full = path.join(root, entry.path, name);
+          const info = await stat(full);
+          files.set(name, { data: await readFile(full), mode: (info.mode & 0o111) ? "100755" : "100644" });
+        }
       }
     }
     await walk();
