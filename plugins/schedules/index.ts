@@ -61,6 +61,23 @@ function upcoming(slots: Slot[], clock: Clock) {
   return next;
 }
 
+function resolveScheduled(entries: z.infer<typeof settings>["entries"], presentList: Present[], known: Record<string, string>) {
+  const seenIds = new Set<string>();
+  const resolved = [];
+  for (const { person, slots, stayWhileEngaged } of entries) {
+    const key = person.toLowerCase();
+    const present = matchPresent(presentList, person);
+    const canonId = present?.id ?? known[key];
+    // Deduplicate entries that resolve to the same character (e.g. id plus display name/alias).
+    if (canonId) {
+      if (seenIds.has(canonId)) continue;
+      seenIds.add(canonId);
+    }
+    resolved.push({ person, key, id: canonId ?? person, slots, stayWhileEngaged, present });
+  }
+  return resolved;
+}
+
 async function timetable(ctx: C) {
   const clock = ctx.use.clocks[0], stage = ctx.use.scenes[0];
   if (!clock || !stage || !ctx.settings.entries.length) return;
@@ -74,21 +91,11 @@ async function timetable(ctx: C) {
   const sameSlot = last?.elapsed === now.elapsed && last.place === here.place;
   const synced = sameSlot && last.entries !== undefined && entryKeys.every(k => last.entries!.includes(k));
   const local = (place?: string) => place !== undefined && (place === here.place || place === here.placeName);
-  const seenIds = new Set<string>();
-  const people = [];
-  for (const { person, slots, stayWhileEngaged } of ctx.settings.entries) {
-    const key = person.toLowerCase();
-    const present = matchPresent(here.present, person);
-    const canonId = present?.id ?? known[key];
-    // Deduplicate entries that resolve to the same character (e.g. id plus display name/alias).
-    if (canonId) {
-      if (seenIds.has(canonId)) continue;
-      seenIds.add(canonId);
-    }
-    const current = slots.find(s => s.part === now.part && matches(s, now.days));
-    const leaving = Boolean(present && sameSlot && last.leaving.includes(present.id));
-    people.push({ person, key, slots, stayWhileEngaged, present, current, leaving });
-  }
+  const people = resolveScheduled(ctx.settings.entries, here.present, known).map(item => ({
+    ...item,
+    current: item.slots.find(s => s.part === now.part && matches(s, now.days)),
+    leaving: Boolean(item.present && sameSlot && last.leaving.includes(item.present.id)),
+  }));
   return { now, stage, place: here.place, present: here.present, known, entryKeys, sameSlot, local, last, synced, people };
 }
 type Table = NonNullable<Awaited<ReturnType<typeof timetable>>>;
@@ -193,7 +200,7 @@ export default definePlugin({ id: "covel.schedules", uses, settings, state })
         const id = "schedules/" + person;
         if (present && (leaving || table.local(current?.place))) {
           const text = location(current, leaving);
-          const factKey = entered.has(present.id) ? "arrived" : "fact";
+          const factKey = leaving ? "departing" : entered.has(present.id) ? "arrived" : "fact";
           records[id] = ctx.t(factKey, { name, detail: ctx.t(text.key, text.values) });
         }
         if (next) {
@@ -201,10 +208,28 @@ export default definePlugin({ id: "covel.schedules", uses, settings, state })
           records[id + "/next"] = ctx.t("plan", { name, days: next.days, part: next.slot.part, detail: ctx.t(text.key, text.values) });
         }
       }
+      if (Object.keys(records).length) records["schedules"] = ctx.t("pacing");
       return records;
     },
     async check(_, ctx) {
-      return ctx.settings.entries.length && ctx.use.clocks.length && ctx.use.scenes.length ? ctx.t("rule") : "";
+      const stage = ctx.use.scenes[0];
+      if (!ctx.settings.entries.length || !ctx.use.clocks.length || !stage) return "";
+      const table = await timetable(ctx);
+      const people = table?.people ?? await (async () => {
+        const [here, last] = await Promise.all([stage.current(null), ctx.state.get("last")]);
+        const known: Record<string, string> = { ...(last?.known ?? {}) };
+        rememberPresent(known, here.present);
+        return resolveScheduled(ctx.settings.entries, here.present, known).map(p => ({ ...p, leaving: false }));
+      })();
+      const scheduled = people.map(p => (p.id !== p.person ? `${p.id} (${p.person})` : p.id)).join(", ");
+      const departing = people
+        .filter(p => p.leaving)
+        .map(p => (p.present && p.present.name !== p.id ? `${p.id} (${p.present.name})` : p.id))
+        .join(", ");
+      return {
+        rules: ctx.t("rule", { people: scheduled }),
+        current: departing ? ctx.t("check_leaving", { people: departing }) : "",
+      };
     },
   })
   .provide(view, {

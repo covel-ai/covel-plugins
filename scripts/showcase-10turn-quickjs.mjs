@@ -178,6 +178,20 @@ test("Haruka Academy: two school days, one goodbye shift and no model calls", as
   await scene("classroom-2b", "Lunch", []);
   assert.equal(requests.length, 0);
 
+  // Verify narrator goodbye pacing in facts.tell() and bookkeeper stayWhileEngaged rules in facts.check().
+  await wait("Morning", 7);
+  await scene("classroom-2b", "Morning", [mio, rin]);
+  await wait("Lunch", 12);
+  await scene("classroom-2b", "Lunch", [mio]);
+  await call("main@1/respond", { text: "Say a quick word before lunch ends." });
+  const goodbyeNarrate = requests.findLast((r) => r.purpose === "narrate");
+  assert.match(goodbyeNarrate.messages.at(-1).text, /Mio Kamishiro is staying one beat while engaged before leaving/);
+  assert.ok(goodbyeNarrate.messages.some((m) => /Let anyone preparing to leave say goodbye/.test(m.text)));
+  const goodbyeJudge = requests.findLast((r) => r.purpose === "judge" && r.tools?.some((t) => t.name === "scene@1/cast"));
+  assert.match(goodbyeJudge.messages.at(-1).text, /kamishiro-mio, asakura-rin/);
+  assert.match(goodbyeJudge.messages.at(-1).text, /stayWhileEngaged/);
+  assert.match(goodbyeJudge.messages.at(-1).text, /kamishiro-mio \(Mio Kamishiro\)/);
+
   // Mid-game extension growth during an already-synced slot reconciles new cast, avoids duplicate display-name conflicts, and undoes cleanly.
   const rinOnly = join(scratch, "haruka-rin-only");
   mkdirSync(rinOnly, { recursive: true });
