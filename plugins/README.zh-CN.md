@@ -4,12 +4,19 @@
 
 从 Covel `0.1.0-rc1` 起，外部插件统一运行在零网络的 QuickJS 沙箱（`plugin.json` + `index.ts`）中，而图像生成（`image@1`）、语音合成（`speech@1`）与语音转写（`transcribe@1`）已内置到主仓核心的 `official.media-models`。
 
-因此，早期版本中依赖宿主 Node 环境与网络请求的四个旧插件已从本目录移除：
+因此，早期版本中的三个旧媒体插件已从本目录移除：
 
 - `dashscope-image-gen` — 已由内置 `official.media-models` 替代
 - `openai-image-gen` — 已由内置 `official.media-models` 替代
 - `mimo-tts` — 已由内置 `official.media-models`（`speech@1`）替代
-- `openai-codex` — 模型认证与传输已统一由 Covel 宿主模型配置管理
+
+## 宿主供应商插件
+
+宿主供应商插件在 `plugin.json` 中声明 `"scope": "host"`，仅在私有模式下经用户在「设置 → 权限」（或 `node cli/pack.ts trust <id>`）显式授权后，于 QuickJS 沙箱外的 Node 环境中运行。
+
+| 插件 | ID | 能力说明 |
+| --- | --- | --- |
+| [OpenAI Codex](openai-codex/README.zh-CN.md) | `covel.openai-codex` | 通过浏览器 OAuth（PKCE + 本地回调 + 手动粘贴回退）、设备码或导入 `~/.codex/auth.json` 复用 ChatGPT Plus / Pro / Team 订阅，支持多账号切换与额度查询。 |
 
 ## 搭配内置世界试玩
 

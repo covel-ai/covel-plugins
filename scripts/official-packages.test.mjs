@@ -17,6 +17,7 @@ const EXAMPLES = [
 const OFFICIAL_PLUGINS = [
   "plugins/atlas",
   "plugins/combat-card",
+  "plugins/openai-codex",
   "plugins/schedules",
 ];
 
@@ -65,6 +66,12 @@ for (const folder of [...EXAMPLES, ...OFFICIAL_PLUGINS]) {
       assert.ok(world.settings["official.narrator"].openings[0].text.file.zh);
     }
 
+    const isHostProvider = manifest.scope === "host";
+    if (isHostProvider) {
+      assert.ok(manifest.provider?.id && manifest.provider?.baseUrl && manifest.provider?.protocol);
+      assert.ok(manifest.permissions?.http?.length > 0);
+    }
+
     const enTexts = JSON.parse(await readFile(path.join(dir, "texts/en/texts.json"), "utf8"));
     const zhTexts = JSON.parse(await readFile(path.join(dir, "texts/zh/texts.json"), "utf8"));
     assert.deepEqual(Object.keys(zhTexts).sort(), Object.keys(enTexts).sort(), "en and zh text keys must match");
@@ -75,7 +82,7 @@ for (const folder of [...EXAMPLES, ...OFFICIAL_PLUGINS]) {
       assert.equal(info.mode & 0o111, 0, `${rel} must not ship executable host scripts inside a plugin package`);
       if (!/\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/.test(rel)) continue;
       sandboxBytes += info.size;
-      if (/\.[cm]?[jt]s$/.test(rel)) {
+      if (!isHostProvider && /\.[cm]?[jt]s$/.test(rel)) {
         const source = await readFile(path.join(dir, rel), "utf8");
         assert.ok(!FORBIDDEN_IMPORT.test(source), `${rel} must not import Node APIs`);
       }

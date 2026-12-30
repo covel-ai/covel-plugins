@@ -1,0 +1,40 @@
+{
+  "id": "covel.openai-codex",
+  "scope": "host",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "tools",
+  "author": { "name": "Covel Contributors" },
+  "tags": ["tools", "provider", "openai", "codex"],
+  "title": {
+    "en": "OpenAI Codex",
+    "zh": "OpenAI Codex"
+  },
+  "summary": {
+    "en": "Connects ChatGPT Plus, Pro, or Team subscriptions via OpenAI Codex OAuth, device code, or imported auth.json credentials with multi-account failover.",
+    "zh": "通过浏览器 OAuth、设备码或导入 auth.json 接入 ChatGPT Plus / Pro / Team 订阅模型，支持多账号自动切换。"
+  },
+  "permissions": {
+    "secrets": true,
+    "http": [
+      { "origin": "https://auth.openai.com", "methods": ["POST"] },
+      { "origin": "https://chatgpt.com", "methods": ["GET", "POST"] }
+    ],
+    "loopback": {
+      "path": "/auth/callback",
+      "ports": [1455]
+    }
+  },
+  "provider": {
+    "id": "codex",
+    "label": {
+      "en": "OpenAI Codex (ChatGPT Subscription)",
+      "zh": "OpenAI Codex（ChatGPT 订阅）"
+    },
+    "protocol": "openai-responses",
+    "baseUrl": "https://chatgpt.com/backend-api/codex",
+    "capabilities": ["text"],
+    "defaultModels": ["gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.1-terra", "gpt-6-luna"]
+  }
+}

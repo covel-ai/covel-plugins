@@ -10,15 +10,15 @@
   "category": "tools",
   "locales": ["zh-CN", "en-US"],
   "license": "MIT",
-  "covelVersion": "0.0.54",
+  "covelVersion": ">=0.1.0-0",
   "status": "active",
   "demo": "https://github.com/covel-ai/covel-plugins/blob/main/plugins/openai-codex/README.md",
-  "notes": "Official instance-scoped provider source plugin (apiVersion 2, provider.source@1). Requires a Covel build with Plugin Platform v2 (PR #555 / >=0.0.55).",
+  "notes": "Official Covel 0.1+ host provider plugin (covel.openai-codex, scope: host). Requires explicit consent in Settings -> Permissions (private mode only).",
   "translations": {
     "zh-CN": {
       "name": "OpenAI Codex",
-      "description": "通过 OAuth、设备码或 auth.json 接入 ChatGPT Plus / Pro / Team 订阅模型，并支持多账号自动切换。",
-      "notes": "官方实例级供应商源插件（apiVersion 2、provider.source@1），需搭配支持 Plugin Platform v2（PR #555 / >=0.0.55）的 Covel 构建使用。"
+      "description": "通过浏览器 OAuth、设备码或导入 auth.json 接入 ChatGPT Plus / Pro / Team 订阅模型，支持多账号自动切换。",
+      "notes": "官方 Covel 0.1+ 宿主供应商插件（covel.openai-codex，scope: host），需在「设置 → 权限」中显式授权后使用（仅私有模式）。"
     }
   }
 }

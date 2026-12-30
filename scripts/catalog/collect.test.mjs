@@ -43,8 +43,8 @@ const extract = (files, options = {}) => extractPlugins({ repo: repo(), ...files
 
 test("local manifests generate official and example Covel 0.1+ sandbox plugins with installer fields", async () => {
   const catalog = await collectLocal(inputs);
-  assert.equal(catalog.stats.packages, 8);
-  assert.equal(catalog.stats.indexed, 8);
+  assert.equal(catalog.stats.packages, 9);
+  assert.equal(catalog.stats.indexed, 9);
   assert.equal(catalog.stats.issues, 0);
   for (const entry of catalog.entries) {
     assert.equal(entry.stars, null);
@@ -55,7 +55,7 @@ test("local manifests generate official and example Covel 0.1+ sandbox plugins w
     assert.equal(entry.ref, "main");
     assert.ok(entry.id.startsWith("covel."));
     assert.deepEqual(entry.locales, ["en-US", "zh-CN"]);
-    assert.ok(!entry.legacyMetadata);
+    if (entry.id !== "covel.openai-codex") assert.ok(!entry.legacyMetadata);
     if (entry.path.startsWith("examples/")) {
       assert.equal(entry.version, "1.0.1-demo");
       assert.ok(entry.tags.includes("demo"));
@@ -71,7 +71,7 @@ test("local manifests generate official and example Covel 0.1+ sandbox plugins w
   }
   assert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), [
     "covel.atlas", "covel.combat-card", "covel.courier-board", "covel.field-workshop",
-    "covel.loadout-rack", "covel.schedules", "covel.shift-bell", "covel.supply-guard",
+    "covel.loadout-rack", "covel.openai-codex", "covel.schedules", "covel.shift-bell", "covel.supply-guard",
   ]);
 });
 
