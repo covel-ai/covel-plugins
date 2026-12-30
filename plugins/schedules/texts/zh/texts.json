@@ -8,7 +8,10 @@
   "next": "{days, plural, =0 {接下来} =1 {明天} other {# 天后}} · {part}",
   "fact": "{name} · {detail}",
   "arrived": "{name}刚来到这里，现已在场（{detail}）。",
+  "departing": "{name}正留步与玩家话别（{detail}）；趁还在交谈时留出道别余地，不要写成已经离场。",
   "plan": "{name}计划{days, plural, =0 {今天} =1 {明天} other {# 天后}}{part}去{detail}。",
-  "rule": "日程表会安排角色进出场。给准备离开的人留出道别的时间。计划中的行程不能证明角色已经到场。",
+  "pacing": "日程表会按时安排角色进出场。请给正准备离开的角色留出在场道别的时间；计划中的行程不能证明角色已经到场。",
+  "rule": "列入日程的角色（{people}）由日程表自动安排进出场；计划中的行程不能证明角色已到场。正处于 stayWhileEngaged 留步话别阶段的角色，只要本段正文里尚未真正离开，就不要提前将其移出在场名单（present）。",
+  "check_leaving": "当前因 stayWhileEngaged 留在 present 中话别的角色：{people}。",
   "settings.entries": "角色日程表"
 }

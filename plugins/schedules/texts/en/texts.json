@@ -8,7 +8,10 @@
   "next": "{days, plural, =0 {Next} =1 {Tomorrow} other {In # days}} · {part}",
   "fact": "{name} · {detail}",
   "arrived": "{name} has just arrived and is now present ({detail}).",
+  "departing": "{name} is staying one beat while engaged before leaving ({detail}); let them wrap up or say goodbye while still present.",
   "plan": "{name} plans to be at {detail} ({days, plural, =0 {today} =1 {tomorrow} other {in # days}}, {part}).",
-  "rule": "The timetable handles scheduled arrivals and departures. Let anyone preparing to leave say goodbye. Plans do not establish presence.",
+  "pacing": "The timetable handles scheduled arrivals and departures. Let anyone preparing to leave say goodbye while still in the scene; future plans do not establish presence.",
+  "rule": "Scheduled characters ({people}) arrive and depart automatically by timetable. Future plans do not establish presence. Do not prematurely remove a departing scheduled character from present while they remain engaged in a stayWhileEngaged goodbye beat unless the passage clearly shows them leaving.",
+  "check_leaving": "Currently staying in present for a stayWhileEngaged goodbye beat: {people}.",
   "settings.entries": "NPC timetables"
 }
