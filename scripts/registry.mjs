@@ -6,22 +6,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Validate the deliberately small JSON Schema vocabulary used by this index.
 // Unknown keywords fail closed so extending the schema cannot silently weaken CI.
-export function validate(schema, value, at = "entry") {
-  const keywords = new Set([
-    "$schema",
-    "title",
-    "type",
-    "enum",
-    "pattern",
-    "minLength",
-    "minItems",
-    "uniqueItems",
-    "items",
-    "required",
-    "properties",
-    "additionalProperties",
-    "propertyNames",
-  ]);
+const keywords = new Set([
+  "$schema",
+  "title",
+  "type",
+  "enum",
+  "pattern",
+  "minLength",
+  "minItems",
+  "uniqueItems",
+  "items",
+  "required",
+  "properties",
+  "additionalProperties",
+  "propertyNames",
+]);
+
+function validate(schema, value, at = "entry") {
   for (const key of Object.keys(schema))
     if (!keywords.has(key))
       throw new Error(`Unsupported schema keyword: ${key}`);
@@ -51,14 +52,13 @@ export function validate(schema, value, at = "entry") {
     for (const [key, v] of Object.entries(value)) {
       if (schema.propertyNames)
         validate(schema.propertyNames, key, `${at} key`);
-      if (!Object.hasOwn(schema.properties ?? {}, key)) {
-        if (schema.additionalProperties === false) fail(`unknown field ${key}`);
-        if (
-          schema.additionalProperties &&
-          typeof schema.additionalProperties === "object"
-        )
-          validate(schema.additionalProperties, v, `${at}.${key}`);
-      } else validate(schema.properties[key], v, `${at}.${key}`);
+      if (Object.hasOwn(schema.properties ?? {}, key)) {
+        validate(schema.properties[key], v, `${at}.${key}`);
+        continue;
+      }
+      const extra = schema.additionalProperties;
+      if (extra === false) fail(`unknown field ${key}`);
+      if (extra && typeof extra === "object") validate(extra, v, `${at}.${key}`);
     }
   }
 }
@@ -176,7 +176,7 @@ export function validateLocales(locales) {
     throw new Error("English must be the first README locale");
 }
 
-export function renderLanguages(locales, currentLocale) {
+function renderLanguages(locales, currentLocale) {
   return locales
     .map((locale) =>
       locale.locale === currentLocale
@@ -184,30 +184,6 @@ export function renderLanguages(locales, currentLocale) {
         : `[${escape(locale.label)}](${locale.readme})`,
     )
     .join(" · ");
-}
-
-export function renderTable(entries, locale) {
-  const rows = [...entries]
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .map((e) => {
-      const translated = e.translations?.[locale.locale];
-      const install = `${e.repository}/tree/${encodeURIComponent(e.ref)}${e.path ? `/${e.path}` : ""}`;
-      return `| [${escape(translated?.name ?? e.name)}](${e.repository}) | ${escape(translated?.description ?? e.description)} | ${escape(e.author)} | ${escape(e.covelVersion ?? locale.unknownVersion)} | ${escape(locale.status[e.status])} | ${e.demo ? `[${escape(locale.demo)}](${new URL(e.demo).href.replaceAll("(", "%28").replaceAll(")", "%29").replaceAll("|", "%7C")})` : "—"} | ${e.status === "active" ? `[${escape(locale.install)}](${install})` : `[${escape(locale.source)}](${e.repository})`} |`;
-    });
-  return [
-    `| ${locale.columns.map(escape).join(" | ")} |`,
-    "| --- | --- | --- | --- | --- | --- | --- |",
-    ...rows,
-  ].join("\n");
-}
-
-export function renderDirectory(entries, locale) {
-  return ["official", "community"]
-    .map((maintainer) => {
-      const group = entries.filter((e) => e.maintainer === maintainer);
-      return `### ${escape(locale[maintainer])}\n\n${group.length ? renderTable(group, locale) : escape(locale.empty)}`;
-    })
-    .join("\n\n");
 }
 
 function replaceSection(original, section, content, filename) {
@@ -239,21 +215,19 @@ export async function generate(check = false, directory = root) {
   const filenames = (await readdir(dir))
     .filter((f) => f.endsWith(".json"))
     .sort();
-  const entries = [];
   const ids = new Set();
   for (const filename of filenames) {
     const entry = JSON.parse(await readFile(path.join(dir, filename), "utf8"));
     validateEntry(schema, entry, filename);
     if (ids.has(entry.id)) throw new Error(`Duplicate id: ${entry.id}`);
     ids.add(entry.id);
-    entries.push(entry);
   }
   // Read and validate every page before writing any generated content.
   const pages = [];
   for (const locale of locales) {
     const filename = path.join(directory, locale.readme);
     const original = await readFile(filename, "utf8");
-    let updated = replaceSection(
+    const updated = replaceSection(
       original,
       "languages",
       renderLanguages(locales, locale.locale),
@@ -268,7 +242,7 @@ export async function generate(check = false, directory = root) {
   if (!check)
     for (const page of pages) await writeFile(page.filename, page.updated);
   console.log(
-    `Validated ${entries.length} legacy migration records across ${locales.length} README languages`,
+    `Validated ${ids.size} legacy migration records across ${locales.length} README languages`,
   );
 }
 
