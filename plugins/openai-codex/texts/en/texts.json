@@ -1,0 +1,11 @@
+{
+  "auth_oauth": "Browser OAuth",
+  "auth_oauth_desc": "Sign in with your ChatGPT Plus, Pro, or Team account in the browser using PKCE.",
+  "auth_device": "Device Code",
+  "auth_device_desc": "Authorize on another device or headless server using a one-time verification code.",
+  "auth_import": "Import auth.json",
+  "auth_import_desc": "Import ChatGPT OAuth tokens from ~/.codex/auth.json created by codex login.",
+  "auth_import_placeholder": "Paste contents of ~/.codex/auth.json",
+  "oauth_fallback_note": "After signing in, Covel captures http://localhost:{port}/auth/callback automatically, or you can paste the redirected URL below.",
+  "oauth_port_busy_note": "Local port {port} is busy. Complete sign-in in your browser, then paste the redirected URL below."
+}

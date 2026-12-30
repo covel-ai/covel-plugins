@@ -1,0 +1,11 @@
+{
+  "auth_oauth": "浏览器 OAuth 登录",
+  "auth_oauth_desc": "使用浏览器通过 PKCE 登录 ChatGPT Plus / Pro / Team 订阅账号。",
+  "auth_device": "设备码登录",
+  "auth_device_desc": "适合远程服务器或无头环境，打开验证页面输入一次性设备码完成授权。",
+  "auth_import": "导入 auth.json",
+  "auth_import_desc": "导入由 codex login 生成的 ~/.codex/auth.json 中的 OAuth 凭据。",
+  "auth_import_placeholder": "粘贴 ~/.codex/auth.json 的完整 JSON 内容",
+  "oauth_fallback_note": "在浏览器完成登录后会自动回调 http://localhost:{port}/auth/callback；如未自动返回，请将地址栏回调 URL 粘贴到下方。",
+  "oauth_port_busy_note": "本地端口 {port} 已被占用。在浏览器完成登录后，请将地址栏跳转后的回调 URL 粘贴到下方。"
+}

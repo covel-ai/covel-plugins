@@ -4,12 +4,19 @@
 
 Starting with Covel `0.1.0-rc1`, external plugins run inside a zero-network QuickJS sandbox (`plugin.json` + `index.ts`), and media capabilities (`image@1`, `speech@1`, `transcribe@1`) are built into Covel core via `official.media-models`.
 
-Because of this architectural change, the four legacy Node/HTTP plugins from earlier releases have been removed from this directory:
+Because of this architectural change, three legacy media plugins from earlier releases have been removed from this directory:
 
-- `dashscope-image-gen` — replaced by built-in `official.media-models` (OpenAI-compatible & DashScope image endpoints)
+- `dashscope-image-gen` — replaced by built-in `official.media-models`
 - `openai-image-gen` — replaced by built-in `official.media-models`
 - `mimo-tts` — replaced by built-in `official.media-models` (`speech@1`)
-- `openai-codex` — provider authentication and transports are now managed by Covel's host model configuration
+
+## Host provider plugins
+
+Host provider plugins declare `"scope": "host"` in `plugin.json` and run in Node outside the QuickJS sandbox strictly in private mode after explicit user approval in **Settings → Permissions** (or `node cli/pack.ts trust <id>`).
+
+| Plugin | ID | Capabilities |
+| --- | --- | --- |
+| [OpenAI Codex](openai-codex/README.md) | `covel.openai-codex` | Connects ChatGPT Plus / Pro / Team subscriptions via Browser OAuth (PKCE + loopback + URL fallback), Device Code, or `~/.codex/auth.json` import, with multi-account failover and usage window inspection. |
 
 ## Play with the built-in worlds
 
