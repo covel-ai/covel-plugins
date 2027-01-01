@@ -396,6 +396,7 @@ export async function extractWorlds({ repo, tree, read, config, discovery, commi
         const label = (name) => `${pluginPrefix}${name}`;
         const hasChildFile = (rel) => subset.has(rel);
         const pluginRaw = parseJsonObject(await read(subset.get("plugin.json")), label("plugin.json"));
+        if (pluginRaw.scope === "host") throw new MetadataError(`Bundled ${label("plugin.json")} cannot declare host scope; host plugins must be standalone`);
         const pkg = hasChildFile("package.json") ? parseJsonObject(await read(subset.get("package.json")), label("package.json")) : null;
         const companion = validateCovelPluginManifest(pluginRaw, pkg, hasChildFile);
         if (companion.problems.length) throw new MetadataError(`Companion ${label("plugin.json")} failed validation: ${companion.problems.join(", ")}`);

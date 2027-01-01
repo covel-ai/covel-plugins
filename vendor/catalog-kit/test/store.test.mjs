@@ -134,7 +134,7 @@ test("version-only revocation permits other revisions; repacking preserves old a
   const { store, tick } = setup(t);
   const first = store.publish(catalog()).entries[0];
   store.saveArtifact(first.revisionId, artifact());
-  store.saveArtifact(first.revisionId, artifact("b", "covel-zip-v3"));
+  store.saveArtifact(first.revisionId, artifact("b", "covel-zip-v4"));
   assert.throws(() => store.saveArtifact(first.revisionId, artifact("c")), /already exists/);
   tick(); const next = store.publish(catalog([entry({ commitSha: "e".repeat(40), sourceTreeHash: "f".repeat(64) })], { generatedAt: stamp(1) })).entries[0];
   store.publishPolicy(policy([{ id: "bad-new", repositoryId: 42, commitSha: next.commitSha, reason: "new regression", createdAt: time }], { sequence: 2, version: "2" }));

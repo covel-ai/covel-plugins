@@ -104,8 +104,10 @@ export function validateWorldPackage(files, entry) {
       if (!raw) throw new MetadataError(`Missing ${label(name)} in archive`);
       return Buffer.from(raw).toString("utf8");
     };
+    const pluginRaw = parseJsonObject(childText("plugin.json"), label("plugin.json"));
+    if (pluginRaw.scope === "host") throw new MetadataError(`Bundled ${label("plugin.json")} cannot declare host scope; host plugins must be standalone`);
     const pkg = hasChildFile("package.json") ? parseJsonObject(childText("package.json"), label("package.json")) : null;
-    const companion = validateCovelPluginManifest(parseJsonObject(childText("plugin.json"), label("plugin.json")), pkg, hasChildFile);
+    const companion = validateCovelPluginManifest(pluginRaw, pkg, hasChildFile);
     if (companion.problems.length) throw new MetadataError(`Companion ${label("plugin.json")} failed validation: ${companion.problems.join(", ")}`);
     if (seenPluginIds.has(companion.id)) throw new MetadataError(`Duplicate bundled plugin id: ${companion.id}`);
     seenPluginIds.add(companion.id);

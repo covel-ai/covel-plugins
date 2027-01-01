@@ -169,4 +169,16 @@ test("extractWorlds validates bundled child plugins independently for required f
   assert.equal(oversizedChild.entries[0].status, "pending");
   assert.deepEqual(oversizedChild.entries[0].problems, ["invalid-manifest"]);
   assert.ok(oversizedChild.issues.some((i) => i.message.includes("1000000")));
+
+  // Host-scoped bundled plugins inside a world fail extraction validation.
+  const hostManifest = JSON.stringify({ id: "author.codex", scope: "host", title: { en: "Host" }, summary: { en: "Host plugin" } });
+  for (const overrides of [
+    { "demo/plugin.json": hostManifest, "demo/index.ts": "export default {};" },
+    { "demo/plugins/codex/plugin.json": hostManifest, "demo/plugins/codex/index.ts": "export default {};" },
+  ]) {
+    const hostBundled = await extractWorlds(input(overrides));
+    assert.equal(hostBundled.entries[0].status, "pending");
+    assert.deepEqual(hostBundled.entries[0].problems, ["invalid-manifest"]);
+    assert.ok(hostBundled.issues.some((i) => /host scope|standalone/i.test(i.message)));
+  }
 });

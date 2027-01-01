@@ -275,4 +275,31 @@ test("validateWorldPackage partitions bundled child plugins with independent ent
   assert.throws(() => validateWorldPackage(files({
     "plugins/alpha/index.ts": "export default {};",
   }), { id: "lantern", version: "1.0.0" }), /missing plugin\.json/);
+
+  // Host-scoped plugins must be standalone and cannot be bundled inside a world archive.
+  const hostManifest = JSON.stringify({ id: "author.codex", scope: "host", title: { en: "Host" }, summary: { en: "Host plugin" } });
+  assert.throws(() => validateWorldPackage(files({
+    "plugin.json": hostManifest,
+    "index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /host scope|standalone/i);
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/codex/plugin.json": hostManifest,
+    "plugins/codex/index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /host scope|standalone/i);
 });
+
+test("packager version covel-zip-v3 bypasses stale covel-zip-v2 cache manifests and re-validates", async () => temporary(async (cacheDir) => {
+  const data = fixture({
+    "worlds/lantern/plugins/alpha/plugin.json": JSON.stringify({ id: "author.alpha", title: { en: "A" }, summary: { en: "S" } }),
+  });
+  const oldKey = sha256(JSON.stringify([data.entry.repositoryId, data.entry.kind, data.entry.path, data.entry.commitSha, "covel-zip-v2"]));
+  const fakeBytes = Buffer.from("old-v2-zip");
+  const fakeSha = sha256(fakeBytes);
+  await writeFile(path.join(cacheDir, `${fakeSha}.zip`), fakeBytes);
+  await writeFile(path.join(cacheDir, `${oldKey}.json`), JSON.stringify({
+    cacheKey: oldKey, sourceTreeHash: data.entry.sourceTreeHash, entryId: data.entry.id, entryVersion: data.entry.version,
+    artifactSha256: fakeSha, contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion: "covel-zip-v2",
+    size: fakeBytes.length, filename: "lantern.zip", storageKey: `${fakeSha}.zip`,
+  }));
+  await assert.rejects(createPackager({ get: data.get, cacheDir, validatePackage }).prepare(data.entry), /missing-entry/);
+}));

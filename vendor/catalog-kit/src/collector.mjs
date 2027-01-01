@@ -24,7 +24,9 @@ export async function collectCatalog({
   const excluded = new Set(Object.keys(config.excludeRepositories ?? {}).map((n) => n.toLowerCase()));
   const names = [...new Set([...(await discoverRepositories(get, config.topics, { now })), ...seeds].map((n) => n.toLowerCase()))].filter((n) => !excluded.has(n)).sort();
   const nowMs = now.getTime();
-  const fetchedAt = now.toISOString(), roundConfig = { protocol: 2, kind, config, overrides };
+  const startedAtMs = Date.now();
+  const currentNowMs = () => nowMs + Math.max(0, Date.now() - startedAtMs);
+  const fetchedAt = now.toISOString(), roundConfig = { protocol: 3, kind, config, overrides };
   const parse = (repo, source, discovery) => extract({ repo, ...source, config, overrides, discovery, fetchedAt, read: (file) => readBlob(get, repositoryPath(repo.full_name), file) });
   const round = await collectRound({ names, config: roundConfig, checkpoint, now: () => new Date().toISOString(), collect: async (name) => {
     const repo = await get(repositoryPath(name), { optional: true });
@@ -51,13 +53,13 @@ export async function collectCatalog({
     if (!activeIds.has(id)) { delete verified[id]; dirty = true; }
   }
   const inputKeyFor = (result) => JSON.stringify([result.repo.full_name, result.repo.owner?.id ?? null, Boolean(result.repo.archived), Boolean(result.seed)]);
-  const isFresh = (record, inputKey) => Boolean(
+  const isFresh = (record, inputKey, checkNowMs = currentNowMs()) => Boolean(
     record &&
     record.inputKey === inputKey &&
     typeof record.verifiedAt === 'number' &&
     Number.isFinite(record.verifiedAt) &&
-    nowMs >= record.verifiedAt &&
-    nowMs - record.verifiedAt <= reconcileMaxAgeMs &&
+    checkNowMs >= record.verifiedAt &&
+    checkNowMs - record.verifiedAt <= reconcileMaxAgeMs &&
     (record.status === 'excluded' || record.status === 'unchanged' || (record.status === 'recollected' && record.result?.repo?.id && Array.isArray(record.result.entries) && Array.isArray(record.result.issues))),
   );
   let sinceSave = 0;
@@ -75,15 +77,16 @@ export async function collectCatalog({
       let record = verified[id];
       if (!isFresh(record, inputKey)) {
         const live = await get(`/repositories/${result.repo.id}`, { optional: true });
+        const verifiedAt = currentNowMs();
         if (!live || live.private !== false || live.disabled || live.id !== result.repo.id || excluded.has(live.full_name.toLowerCase()) || (!result.seed && !config.topics.some((t) => live.topics?.includes(t)))) {
-          record = { verifiedAt: nowMs, inputKey, status: 'excluded' };
+          record = { verifiedAt, inputKey, status: 'excluded' };
         } else if (live.owner?.id !== result.repo.owner?.id || live.full_name !== result.repo.full_name || live.archived !== result.repo.archived) {
           const source = await repositoryTree(get, live);
           const discovery = config.topics.some((t) => live.topics?.includes(t)) ? 'topic' : 'seed';
           const updated = { repo: live, seed: result.seed, ...(source ? await parse(live, source, discovery) : { entries: [adapter.candidate(live, { config, discovery, fetchedAt, problems: ['empty-repository'] })], issues: [] }) };
-          record = { verifiedAt: nowMs, inputKey, status: 'recollected', result: updated };
+          record = { verifiedAt, inputKey, status: 'recollected', result: updated };
         } else {
-          record = { verifiedAt: nowMs, inputKey, status: 'unchanged' };
+          record = { verifiedAt, inputKey, status: 'unchanged' };
         }
         verified[id] = record;
         dirty = true;
@@ -97,11 +100,15 @@ export async function collectCatalog({
     if (dirty) await flush().catch(() => {});
     throw error;
   }
-  for (const result of round.result) {
-    if (!isFresh(verified[String(result.repo.id)], inputKeyFor(result))) {
-      throw new GitHubError('Incomplete or stale membership reconciliation');
+  const assertReconciliationFresh = () => {
+    const checkNowMs = currentNowMs();
+    for (const result of round.result) {
+      if (!isFresh(verified[String(result.repo.id)], inputKeyFor(result), checkNowMs)) {
+        throw new GitHubError('Incomplete or stale membership reconciliation');
+      }
     }
-  }
+  };
+  assertReconciliationFresh();
   const catalog = createCatalog({ kind, mode: 'github', generatedAt: new Date().toISOString(), topics: config.topics, entries: repositories.flatMap((r) => r.entries), issues: repositories.flatMap((r) => r.issues) });
   const releases = await collectReleases({ get, repositories: repositories.map((r) => r.repo), entries: catalog.entries, checkpoint: releaseCheckpoint, config: roundConfig, now,
     extractAtCommit: async (repo, commitSha) => {
@@ -109,14 +116,13 @@ export async function collectCatalog({
       if (!source || source.commitSha !== commitSha) throw new GitHubError('Release commit resolution changed');
       return parse(repo, source, catalog.entries.find((e) => e.repositoryId === repo.id)?.discovery ?? 'topic');
     } });
-  try {
-    await onComplete(catalog, releases.releases, releases.issues);
-  } catch (error) {
-    // Force fresh live membership reconciliation before retrying a failed publication.
-    delete state.reconciliation;
-    await checkpoint.save(state).catch(() => {});
-    throw error;
-  }
+  // Recheck elapsed wall-clock freshness immediately before publishing, and persist
+  // reconciliation invalidation before onComplete so a failed publication can never
+  // reuse stale membership on retry even if persistence later fails.
+  assertReconciliationFresh();
+  delete state.reconciliation;
+  await checkpoint.save(state);
+  await onComplete(catalog, releases.releases, releases.issues);
   await releases.acknowledge(); await round.acknowledge();
   return catalog;
 }
