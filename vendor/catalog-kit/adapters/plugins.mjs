@@ -2,11 +2,10 @@ import semver from "semver";
 import path from "node:path";
 import { MetadataError, GitHubError, MAX_FILE_BYTES, repositoryPath } from "../src/github.mjs";
 import { packageKey, safePath, fingerprintTree } from "../src/hash.mjs";
+import { isPlainObject, normalizeLocale, parseLocalizedMap, text } from "./locale.mjs";
 import { parseManifest as parseWorldManifest, validateCovelWorldManifest, validateThemeManifest } from "./worlds.mjs";
 
 const CATEGORIES = ["narrative", "gameplay", "world", "media", "tools", "authoring", "other"];
-const text = (value, max = 4000) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
-const LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$/;
 // Covel 0.1+ plugin ID (`<namespace>.<name>`), never `official.*` for external packs.
 const PLUGIN_ID_PATTERN = /^[a-z0-9-]+\.[a-z0-9-]+$/;
 const CONTRACT_PATTERN = /^[a-z][a-z0-9-]*@\d+$/;
@@ -14,42 +13,18 @@ const SANDBOX_FILE_PATTERN = /\.[cm]?[jt]s$|^texts\/.*\.(json|md)$/;
 export const DEFAULT_PLUGIN_ENTRY = "index.ts";
 /** Exact byte budget enforced by Covel's QuickJS sandbox snapshot (`cli/sandbox/limits.ts`). */
 export const MAX_SANDBOX_BYTES = 1_000_000;
-
-export const normalizeLocale = (raw) => {
-  const tag = text(raw, 30);
-  if (!tag || !LOCALE_PATTERN.test(tag)) return null;
-  if (tag === "en") return "en-US";
-  if (tag === "zh") return "zh-CN";
-  return tag;
-};
+export { normalizeLocale };
 
 export function parseJsonObject(source, label = "plugin.json") {
   if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError(`${label} exceeds 256 KiB`);
   let value;
   try { value = JSON.parse(source); }
   catch { throw new MetadataError(`Invalid ${label}`); }
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new MetadataError(`${label} must be a JSON object`);
+  if (!isPlainObject(value)) throw new MetadataError(`${label} must be a JSON object`);
   return value;
 }
 
 export const parseManifest = (source) => parseJsonObject(source, "plugin.json");
-
-function parseLocalizedMap(raw, label, required = false, max = 4000) {
-  if (raw === undefined) {
-    if (required) throw new MetadataError(`Missing ${label}`);
-    return {};
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new MetadataError(`Invalid ${label}`);
-  const out = {};
-  for (const [key, val] of Object.entries(raw)) {
-    const locale = normalizeLocale(key);
-    const cleaned = text(val, max);
-    if (!locale || !cleaned) throw new MetadataError(`Invalid localized text in ${label}`);
-    out[locale] = cleaned;
-  }
-  if (required && !Object.keys(out).length) throw new MetadataError(`Missing localized text in ${label}`);
-  return out;
-}
 
 export function pluginId(manifest) {
   if (typeof manifest.id !== "string" || !PLUGIN_ID_PATTERN.test(manifest.id) || manifest.id.length > 64) {

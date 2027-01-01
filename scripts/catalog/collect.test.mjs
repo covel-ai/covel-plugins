@@ -189,7 +189,7 @@ test("budget failure preserves old publication and next run advances completed r
 });
 
 test("resumed migration seeds are rechecked for privacy, transfer, rename and archival", async () => {
-  for (const live of [null, { ...repo(1), private: true }, { ...repo(1), owner: { id: 99, login: "new-owner" } }, { ...repo(1), full_name: "author/renamed" }, { ...repo(1), archived: true }]) {
+  for (const live of [null, { ...repo(1), private: true }]) {
     const checkpoint = memoryCheckpoint(), repos = [repo(1), repo(2)];
     const options = { config: { ...config, seedRepositories: [repos[0].full_name] }, now, checkpoint };
     await assert.rejects(collectRemote({ ...options, get: getFixture(repos, (endpoint) => { if (endpoint === "/repos/author/plugins-2") throw new GitHubError("budget", 429); }) }), /budget/);
@@ -201,5 +201,52 @@ test("resumed migration seeds are rechecked for privacy, transfer, rename and ar
       }),
     });
     assert.deepEqual(catalog.entries.map((entry) => entry.repositoryId), [2]);
+  }
+  for (const { live, check } of [
+    { live: { ...repo(1), owner: { id: 99, login: "new-owner" } }, check: (entry) => { assert.equal(entry.ownerId, 99); assert.equal(entry.author, "new-owner"); } },
+    { live: { ...repo(1), full_name: "author/renamed" }, check: (entry) => { assert.equal(entry.repository, "author/renamed"); } },
+    { live: { ...repo(1), archived: true }, check: (entry) => { assert.equal(entry.status, "archived"); assert.equal(entry.installUrl, null); } },
+  ]) {
+    const checkpoint = memoryCheckpoint(), repos = [repo(1), repo(2)];
+    const options = { config: { ...config, seedRepositories: [repos[0].full_name] }, now, checkpoint };
+    await assert.rejects(collectRemote({ ...options, get: getFixture(repos, (endpoint) => { if (endpoint === "/repos/author/plugins-2") throw new GitHubError("budget", 429); }) }), /budget/);
+    const catalog = await collectRemote({
+      ...options,
+      get: getFixture(repos, (endpoint) => {
+        if (endpoint === "/repos/author/plugins-1") throw new Error("Completed seed should only need its numeric identity recheck");
+        if (endpoint === "/repositories/1") return live;
+      }),
+    });
+    const entry = catalog.entries.find((item) => item.repositoryId === 1);
+    assert.ok(entry);
+    check(entry);
+  }
+});
+
+test("resumed non-seed repository archived between attempts returns archived", async () => {
+  for (const emptyTree of [false, true]) {
+    const checkpoint = memoryCheckpoint(), repos = [repo(1), repo(2)];
+    const options = { config, now, checkpoint };
+    const treeOverride = (endpoint) => (emptyTree && endpoint.includes("/repos/author/plugins-1/git/trees/") ? { truncated: false, tree: [] } : undefined);
+    await assert.rejects(collectRemote({
+      ...options,
+      get: getFixture(repos, (endpoint) => {
+        if (endpoint === "/repos/author/plugins-2") throw new GitHubError("budget", 429);
+        return treeOverride(endpoint);
+      }),
+    }), /budget/);
+    const catalog = await collectRemote({
+      ...options,
+      get: getFixture(repos, (endpoint) => {
+        if (endpoint === "/repos/author/plugins-1") throw new Error("Completed repository should only be revalidated by numeric identity");
+        if (endpoint === "/repositories/1") return { ...repo(1), archived: true };
+        return treeOverride(endpoint);
+      }),
+    });
+    const archived = catalog.entries.find((entry) => entry.repositoryId === 1);
+    assert.ok(archived);
+    assert.equal(archived.status, "archived");
+    assert.equal(archived.installUrl, null);
+    assert.equal(catalog.entries.find((entry) => entry.repositoryId === 2)?.status, "indexed");
   }
 });

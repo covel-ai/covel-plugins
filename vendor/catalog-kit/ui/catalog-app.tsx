@@ -95,12 +95,20 @@ function PackageDialog({ entryKey, close, client, locale, t }: { entryKey: strin
     setEntry(undefined); setVersions([]); setError(""); setBusy(false); setTicket(undefined); requestKey.current = crypto.randomUUID();
     Promise.all([client.detail(entryKey, controller.signal), client.versions(entryKey, controller.signal)]).then(([detail, history]) => {
       if (controller.signal.aborted) return;
-      setEntry(detail); setVersions(history); setRevision(detail.revisionId ?? "");
+      setEntry(detail); setVersions(history); setRevision(detail.revisionId ?? history[0]?.revisionId ?? "");
     }).catch((e) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [entryKey, client]);
   const text = entry ? display(entry, locale) : undefined;
   const selected = versions.find((v) => v.revisionId === revision);
+  const isCurrent = Boolean(entry && revision && revision === entry.revisionId);
+  const selectedStatus = selected ? selected.metadata?.status : isCurrent ? entry?.status : undefined;
+  const selectedConflict = selected ? selected.conflict : Boolean(isCurrent && entry?.problems.includes("version-conflict"));
+  const selectedBlocked = selected ? selected.blocked : Boolean(isCurrent && entry?.blocked);
+  const revisionOptions: [string, string][] = versions.map((v) => [v.revisionId, `${v.version ?? "—"} · ${v.channel === "development" ? t.development : t.release} · ${v.commitSha.slice(0, 7)}${v.conflict ? ` · ${t.conflict}` : ""}`]);
+  if (client.api && entry?.revisionId && entry.commitSha && !versions.some((v) => v.revisionId === entry.revisionId)) {
+    revisionOptions.unshift([entry.revisionId, `${entry.version ?? "—"} · ${entry.sourceRef?.type === "tag" ? t.release : t.development} · ${entry.commitSha.slice(0, 7)}${entry.problems.includes("version-conflict") ? ` · ${t.conflict}` : ""}`]);
+  }
   const sha = selected?.commitSha ?? entry?.commitSha;
   const pinnedUrl = sha && entry ? `${entry.repositoryUrl}/tree/${sha}${entry.path ? `/${entry.path.split("/").map(encodeURIComponent).join("/")}` : ""}` : null;
   return <Dialog open={Boolean(entryKey)} onOpenChange={(open) => { if (!open) close(); }}><DialogContent className="package-dialog">
@@ -110,7 +118,7 @@ function PackageDialog({ entryKey, close, client, locale, t }: { entryKey: strin
     {entry && <>
       <div className="detail-badges"><Badge variant="secondary">{entry.official ? t.official : t.community}</Badge><Badge variant="outline">{t[entry.status]}</Badge>{entry.fork && <Badge variant="outline">Fork</Badge>}</div>
       <dl className="detail-facts"><div><dt>{t.version}</dt><dd>{selected?.version ?? entry.version ?? "—"}</dd></div><div><dt>{t.compatibility}</dt><dd>{(selected ? selected.metadata?.covelVersion : entry.covelVersion) ?? t.unknown}</dd></div><div><dt>{t.license}</dt><dd>{(selected ? selected.metadata?.license : entry.license) ?? t.unknown}</dd></div><div><dt>{t.stars}</dt><dd>{count(entry.stars)}</dd></div><div><dt>{t.downloads}</dt><dd>{count(entry.downloadRequests)}</dd></div></dl>
-      <section className="detail-section"><h3>{t.history}</h3>{versions.length ? <Pick label={t.version} value={revision} onChange={(value) => { generation.current++; downloadAbort.current?.abort(); setBusy(false); setError(""); setRevision(value); setTicket(undefined); requestKey.current = crypto.randomUUID(); }} options={versions.map((v) => [v.revisionId, `${v.version ?? "—"} · ${v.channel === "development" ? t.development : t.release} · ${v.commitSha.slice(0, 7)}${v.conflict ? ` · ${t.conflict}` : ""}`])} /> : <p className="muted">{t.noHistory}</p>}
+      <section className="detail-section"><h3>{t.history}</h3>{revisionOptions.length ? <Pick label={t.version} value={revision} onChange={(value) => { generation.current++; downloadAbort.current?.abort(); setBusy(false); setError(""); setRevision(value); setTicket(undefined); requestKey.current = crypto.randomUUID(); }} options={revisionOptions} /> : <p className="muted">{t.noHistory}</p>}
         {sha && <div className="hash-line"><span>{t.hash}</span><code>{sha}</code><CopyButton value={sha} t={t} /></div>}
         {entry.installUrl && <div className="source-line"><span>{t.branch}</span><a href={entry.installUrl} target="_blank" rel="noreferrer">{entry.sourceRef?.name}<ExternalLink size={13} /></a><CopyButton value={entry.installUrl} t={t} /></div>}
         {pinnedUrl && <div className="source-line"><span>{t.pin}</span><a href={pinnedUrl} target="_blank" rel="noreferrer">{sha?.slice(0, 12)}<ExternalLink size={13} /></a><CopyButton value={pinnedUrl} t={t} /></div>}
@@ -118,7 +126,7 @@ function PackageDialog({ entryKey, close, client, locale, t }: { entryKey: strin
       {selected?.observations?.some((o) => o.conflict) && <p className="diagnostics" role="status">{t.conflict}: {selected.observations.filter((o) => o.conflict).map((o) => `${o.sourceRef.name} → ${o.commitSha.slice(0, 12)}`).join(" · ")}</p>}
       {entry.problems.length > 0 && <p className="diagnostics">{entry.problems.join(" · ")}</p>}
       <p className="muted small">{t.indexedNote}</p>
-      <div className="download-panel"><p>{!client.api ? t.noApi : entry.status !== "indexed" ? t.unavailable : t.downloadNote}</p><Button disabled={!client.api || entry.status === "archived" || selected?.metadata?.status !== "indexed" || !revision || selected?.conflict || selected?.blocked || busy} onClick={async () => {
+      <div className="download-panel"><p>{!client.api ? t.noApi : entry.status !== "indexed" ? t.unavailable : t.downloadNote}</p><Button disabled={!client.api || entry.status === "archived" || selectedStatus !== "indexed" || !revision || selectedConflict || selectedBlocked || busy} onClick={async () => {
         setBusy(true); setError(""); const started = generation.current;
         try { downloadAbort.current?.abort(); downloadAbort.current = new AbortController(); const result = await client.download(entry.key, revision, requestKey.current, downloadAbort.current.signal); if (started === generation.current) setTicket(result); }
         catch (e) { if (started === generation.current) setError((e as Error).message); } finally { if (started === generation.current) setBusy(false); }

@@ -1,6 +1,6 @@
 {
   "name": "@covel/catalog-kit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -37,7 +37,6 @@
   "dependencies": {
     "fflate": "0.8.4",
     "semver": "^7.8.6",
-    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "peerDependencies": {

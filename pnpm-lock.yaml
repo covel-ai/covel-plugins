@@ -27,9 +27,6 @@ importers:
       semver:
         specifier: ^7.8.6
         version: 7.8.6
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1711,7 +1708,6 @@ snapshots:
     dependencies:
       fflate: 0.8.4
       semver: 7.8.6
-      yaml: 2.9.1
       zod: 4.6.7
     optionalDependencies:
       '@fontsource/ibm-plex-sans': 5.3.1
@@ -3133,6 +3129,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       yaml: 2.9.1
 
-  yaml@2.9.1: {}
+  yaml@2.9.1:
+    optional: true
 
   zod@4.6.7: {}

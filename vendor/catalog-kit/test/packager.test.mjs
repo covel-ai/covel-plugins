@@ -189,3 +189,117 @@ test("Covel 0.1+ world manifests and companion manifests pass or fail the downlo
   assert.throws(() => validateWorldPackage(files(manifest, { "plugin.json": JSON.stringify({ id: "author.helper", title: { en: "H" }, summary: { en: "S" } }) }), { id: "lantern", version: "1.0.0" }), /missing-entry/);
   assert.throws(() => validateWorldPackage(new Map([["world.yaml", Buffer.from("name: Old\n")], ["WORLD.md", Buffer.from("# Old")]]), { id: "lantern", version: "1.0.0" }), /Legacy world\.yaml/);
 });
+
+test("packager decodes valid >= 4 MiB Git blobs without stack overflow and rejects non-canonical base64", async () => temporary(async (cacheDir) => {
+  // 4 MiB + 1 byte exercises multi-megabyte wrapped base64 and non-zero padding ("==").
+  const largePayload = Buffer.alloc(4 * 1024 * 1024 + 1, 0x61);
+  const data = fixture({ "worlds/lantern/cover.png": largePayload });
+  const wrappedGet = async (endpoint) => {
+    const res = await data.get(endpoint);
+    if (!endpoint.includes("/git/blobs/")) return res;
+    return { ...res, content: res.content.replace(/.{1,60}/g, "$&\n") };
+  };
+  const artifact = await createPackager({ get: wrappedGet, cacheDir, validatePackage }).prepare(data.entry);
+  const files = unzipSync(await readFile(path.join(cacheDir, artifact.storageKey)));
+  assert.equal(files["cover.png"].byteLength, largePayload.length);
+  assert.equal(Buffer.compare(Buffer.from(files["cover.png"]), largePayload), 0);
+
+  // Also verify SHA-256 Git blob object hashes continue to work cleanly.
+  const sha256Data = fixture();
+  const loreItem = sha256Data.tree.find((f) => f.path === "worlds/lantern/world.en.md");
+  const loreBytes = sha256Data.blobs.get(loreItem.sha);
+  const loreSha256 = createHash("sha256").update(`blob ${loreBytes.length}\0`).update(loreBytes).digest("hex");
+  loreItem.sha = loreSha256;
+  sha256Data.blobs.set(loreSha256, loreBytes);
+  sha256Data.entry.sourceTreeHash = fingerprintTree(sha256Data.tree, sha256Data.entry.path);
+  const sha256Artifact = await createPackager({ get: sha256Data.get, cacheDir: path.join(cacheDir, "sha256"), validatePackage }).prepare(sha256Data.entry);
+  assert.match(sha256Artifact.artifactSha256, /^[a-f0-9]{64}$/);
+
+  // Non-canonical trailing bits and malformed base64 must be rejected before decoding.
+  for (const badBase64 of ["AB==", "AAB=", "A=AA", "====", "not!base64"]) {
+    const bad = fixture({ "worlds/lantern/a.txt": "x" });
+    const badGet = async (endpoint) => endpoint.includes("/git/blobs/") ? { encoding: "base64", content: badBase64 } : bad.get(endpoint);
+    await assert.rejects(createPackager({ get: badGet, cacheDir: path.join(cacheDir, "bad"), validatePackage }).prepare(bad.entry), /Invalid blob base64/);
+  }
+}));
+
+test("validateWorldPackage partitions bundled child plugins with independent entry and sandbox budgets", () => {
+  const pluginJson = (id) => JSON.stringify({ id, title: { en: id }, summary: { en: `Summary for ${id}` } });
+  const files = (extra = {}) => new Map([
+    ["world.json", Buffer.from(manifest)],
+    ["world.en.md", Buffer.from("# Lore")],
+    ...Object.entries(extra).map(([k, v]) => [k, Buffer.from(v)]),
+  ]);
+
+  // Root companion + two bundled child plugins: 1.8 MB aggregate code > 1 MB, each <= 1 MB -> valid.
+  const chunk = "a".repeat(600_000);
+  validateWorldPackage(files({
+    "plugin.json": pluginJson("author.root"),
+    "index.ts": chunk,
+    "plugins/alpha/plugin.json": pluginJson("author.alpha"),
+    "plugins/alpha/index.ts": chunk,
+    "plugins/beta/plugin.json": pluginJson("author.beta"),
+    "plugins/beta/index.ts": chunk,
+  }), { id: "lantern", version: "1.0.0" });
+
+  // Missing child index.ts must fail even when root has no plugin.json or has its own index.ts.
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/alpha/plugin.json": pluginJson("author.alpha"),
+  }), { id: "lantern", version: "1.0.0" }), /plugins\/alpha\/plugin\.json.*missing-entry/);
+
+  assert.throws(() => validateWorldPackage(files({
+    "plugin.json": pluginJson("author.root"),
+    "index.ts": "export default {};",
+    "plugins/alpha/plugin.json": pluginJson("author.alpha"),
+  }), { id: "lantern", version: "1.0.0" }), /plugins\/alpha\/plugin\.json.*missing-entry/);
+
+  // A single bundled child exceeding 1,000,000 bytes (code + texts/) must fail independently.
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/alpha/plugin.json": pluginJson("author.alpha"),
+    "plugins/alpha/index.ts": "a".repeat(500_001),
+    "plugins/alpha/texts/en/texts.json": JSON.stringify({ body: "b".repeat(500_000) }),
+  }), { id: "lantern", version: "1.0.0" }), /1000000/);
+
+  // Duplicate plugin IDs, loose files under plugins/, and missing child plugin.json are rejected.
+  assert.throws(() => validateWorldPackage(files({
+    "plugin.json": pluginJson("author.dup"),
+    "index.ts": "export default {};",
+    "plugins/alpha/plugin.json": pluginJson("author.dup"),
+    "plugins/alpha/index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /Duplicate bundled plugin id/);
+
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/loose.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /plugin directory/);
+
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/alpha/index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /missing plugin\.json/);
+
+  // Host-scoped plugins must be standalone and cannot be bundled inside a world archive.
+  const hostManifest = JSON.stringify({ id: "author.codex", scope: "host", title: { en: "Host" }, summary: { en: "Host plugin" } });
+  assert.throws(() => validateWorldPackage(files({
+    "plugin.json": hostManifest,
+    "index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /host scope|standalone/i);
+  assert.throws(() => validateWorldPackage(files({
+    "plugins/codex/plugin.json": hostManifest,
+    "plugins/codex/index.ts": "export default {};",
+  }), { id: "lantern", version: "1.0.0" }), /host scope|standalone/i);
+});
+
+test("packager version covel-zip-v3 bypasses stale covel-zip-v2 cache manifests and re-validates", async () => temporary(async (cacheDir) => {
+  const data = fixture({
+    "worlds/lantern/plugins/alpha/plugin.json": JSON.stringify({ id: "author.alpha", title: { en: "A" }, summary: { en: "S" } }),
+  });
+  const oldKey = sha256(JSON.stringify([data.entry.repositoryId, data.entry.kind, data.entry.path, data.entry.commitSha, "covel-zip-v2"]));
+  const fakeBytes = Buffer.from("old-v2-zip");
+  const fakeSha = sha256(fakeBytes);
+  await writeFile(path.join(cacheDir, `${fakeSha}.zip`), fakeBytes);
+  await writeFile(path.join(cacheDir, `${oldKey}.json`), JSON.stringify({
+    cacheKey: oldKey, sourceTreeHash: data.entry.sourceTreeHash, entryId: data.entry.id, entryVersion: data.entry.version,
+    artifactSha256: fakeSha, contentHash: "c".repeat(64), hashScheme: "covel-package-v1", packagerVersion: "covel-zip-v2",
+    size: fakeBytes.length, filename: "lantern.zip", storageKey: `${fakeSha}.zip`,
+  }));
+  await assert.rejects(createPackager({ get: data.get, cacheDir, validatePackage }).prepare(data.entry), /missing-entry/);
+}));

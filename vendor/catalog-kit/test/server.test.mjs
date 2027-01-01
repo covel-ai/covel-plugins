@@ -51,7 +51,7 @@ test("idempotent retry after packager upgrade returns the exact old ticket artif
   const input = { key: e.key, revisionId: e.revisionId, idempotencyKey: "upgrade-request-00001" };
   const first = await (await post("/v1/downloads", input)).json();
   const previousSha = artifact.artifactSha256;
-  artifact.packagerVersion = "covel-zip-v3"; artifact.artifactSha256 = "f".repeat(64);
+  artifact.packagerVersion = "covel-zip-v4"; artifact.artifactSha256 = "f".repeat(64);
   const retry = await (await post("/v1/downloads", input)).json();
   assert.equal(retry.url, first.url); assert.equal(retry.artifact.artifactSha256, previousSha);
   assert.equal(retry.artifact.packagerVersion, PACKAGER_VERSION);

@@ -1,12 +1,12 @@
 import semver from "semver";
 import * as github from "../src/github.mjs";
 import * as hashing from "../src/hash.mjs";
+import { isPlainObject, normalizeLocale, parseLocalizedMap, text } from "./locale.mjs";
 import { parseJsonObject, validateCovelPluginManifest, validatePluginSandboxBytes } from "./plugins.mjs";
 
 const { MetadataError, MAX_FILE_BYTES } = github;
 const { packageKey, safePath, fingerprintTree } = hashing;
 const CATEGORIES = ["fantasy", "science-fiction", "mystery", "slice-of-life", "historical", "authoring"];
-const LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?$/;
 const WORLD_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const EXTENDS_PATTERN = /^[\w-]+$/;
 const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -26,7 +26,6 @@ const HSL_SPACE = new RegExp(`^hsl\\(\\s*(${COLOR_NUM})(?:deg)?\\s+(${COLOR_NUM}
 const FLAT_FILE_PATTERN = /^[\w-]+(\.[\w-]+)*$/;
 const IMAGE_FILE_PATTERN = /^[\w-]+(\.[\w-]+)*\.(?:webp|png|jpg)$/;
 const CSS_FILE_PATTERN = /^[\w-]+(\.[\w-]+)*\.css$/;
-const isPlainObject = (v) => Boolean(v && typeof v === "object" && !Array.isArray(v));
 const isReservedKey = (k) => k === "prototype" || k in {};
 const isAlignedStep = (v, step) => { const q = v / step; return Number.isFinite(q) && Math.abs(q - Math.round(q)) <= 1e-9; };
 const inRange = (s, max) => s !== undefined && Number(s) <= max;
@@ -41,16 +40,8 @@ function isSafeColor(raw) {
   const hsl = HSL_COMMA.exec(trimmed) ?? HSL_SPACE.exec(trimmed);
   return Boolean(hsl && inRange(hsl[1], 360) && inRange(hsl[2], 100) && inRange(hsl[3], 100) && validAlpha(hsl[4]));
 }
-const text = (value, max = 4000) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 const encodedPath = (value) => value.split("/").map(encodeURIComponent).join("/");
-
-export const normalizeLocale = (raw) => {
-  const tag = text(raw, 30);
-  if (!tag || !LOCALE_PATTERN.test(tag)) return null;
-  if (tag === "en") return "en-US";
-  if (tag === "zh") return "zh-CN";
-  return tag;
-};
+export { normalizeLocale };
 
 export function parseManifest(source, label = "world.json") {
   if (Buffer.byteLength(source) > MAX_FILE_BYTES) throw new MetadataError(`${label} exceeds 256 KiB`);
@@ -61,21 +52,38 @@ export function parseManifest(source, label = "world.json") {
   return value;
 }
 
-function parseLocalizedMap(raw, label, required = false, max = 4000) {
-  if (raw === undefined) {
-    if (required) throw new MetadataError(`Missing ${label}`);
-    return {};
+/** Partitions root companion plugin and immediate `plugins/<dir>/` bundled child plugins. */
+export function partitionWorldPlugins(files) {
+  const packages = new Map();
+  const root = new Map();
+  for (const [name, value] of files) {
+    if (!name.startsWith("plugins/")) {
+      root.set(name, value);
+      continue;
+    }
+    const rest = name.slice("plugins/".length);
+    const slash = rest.indexOf("/");
+    if (slash <= 0) throw new MetadataError("Expected a plugin directory under plugins/");
+    const prefix = `plugins/${rest.slice(0, slash)}/`;
+    if (!packages.has(prefix)) packages.set(prefix, new Map());
+    packages.get(prefix).set(rest.slice(slash + 1), value);
   }
-  if (!isPlainObject(raw)) throw new MetadataError(`Invalid ${label}`);
-  const out = {};
-  for (const [key, val] of Object.entries(raw)) {
-    const locale = normalizeLocale(key);
-    const cleaned = text(val, max);
-    if (!locale || !cleaned) throw new MetadataError(`Invalid localized text in ${label}`);
-    out[locale] = cleaned;
+  if (packages.size > 32) throw new MetadataError("World exceeds the 32 bundled plugin limit");
+  for (const [prefix, subset] of packages) {
+    if (!subset.has("plugin.json")) throw new MetadataError(`Bundled plugin ${prefix.slice(0, -1)} is missing plugin.json`);
+    for (const file of subset.keys()) {
+      if (file === "world.json" || file === "theme.json" || file.startsWith("plugins/")) {
+        throw new MetadataError(`Unexpected ${file} in bundled plugin ${prefix.slice(0, -1)}`);
+      }
+      if (file !== "plugin.json" && /(^|\/)plugin\.json$/.test(file)) {
+        throw new MetadataError(`Nested plugin.json is not allowed in bundled plugin ${prefix.slice(0, -1)}`);
+      }
+    }
   }
-  if (required && !Object.keys(out).length) throw new MetadataError(`Missing localized text in ${label}`);
-  return out;
+  const ordered = new Map();
+  if (root.has("plugin.json")) ordered.set("", root);
+  for (const prefix of [...packages.keys()].sort()) ordered.set(prefix, packages.get(prefix));
+  return ordered;
 }
 
 function validateThemeSettingSpec(key, spec, targets) {
@@ -381,14 +389,20 @@ export async function extractWorlds({ repo, tree, read, config, discovery, commi
     try {
       const hasFile = (rel) => item.files.has(`${prefix}${rel}`);
       if (hasFile("theme.json")) validateThemeManifest(await read(item.files.get(`${prefix}theme.json`)), hasFile);
-      if (hasFile("plugin.json")) {
-        const pluginRaw = parseJsonObject(await read(item.files.get(`${prefix}plugin.json`)), "plugin.json");
-        const pkg = hasFile("package.json") ? parseJsonObject(await read(item.files.get(`${prefix}package.json`)), "package.json") : null;
-        const companion = validateCovelPluginManifest(pluginRaw, pkg, hasFile);
-        if (companion.problems.length) throw new MetadataError(`Companion plugin.json failed validation: ${companion.problems.join(", ")}`);
-        const sandboxSizes = new Map();
-        for (const [fullPath, meta] of item.files) if (fullPath.startsWith(prefix)) sandboxSizes.set(fullPath.slice(prefix.length), meta);
-        validatePluginSandboxBytes(sandboxSizes);
+      const worldFiles = new Map();
+      for (const [fullPath, meta] of item.files) if (fullPath.startsWith(prefix)) worldFiles.set(fullPath.slice(prefix.length), meta);
+      const seenPluginIds = new Set();
+      for (const [pluginPrefix, subset] of partitionWorldPlugins(worldFiles)) {
+        const label = (name) => `${pluginPrefix}${name}`;
+        const hasChildFile = (rel) => subset.has(rel);
+        const pluginRaw = parseJsonObject(await read(subset.get("plugin.json")), label("plugin.json"));
+        if (pluginRaw.scope === "host") throw new MetadataError(`Bundled ${label("plugin.json")} cannot declare host scope; host plugins must be standalone`);
+        const pkg = hasChildFile("package.json") ? parseJsonObject(await read(subset.get("package.json")), label("package.json")) : null;
+        const companion = validateCovelPluginManifest(pluginRaw, pkg, hasChildFile);
+        if (companion.problems.length) throw new MetadataError(`Companion ${label("plugin.json")} failed validation: ${companion.problems.join(", ")}`);
+        if (seenPluginIds.has(companion.id)) throw new MetadataError(`Duplicate bundled plugin id: ${companion.id}`);
+        seenPluginIds.add(companion.id);
+        validatePluginSandboxBytes(subset);
       }
       const { entry } = normalizeWorld(await read(item.files.get(item.manifestPath)), item, repo, options);
       entries.push(entry);
