@@ -16,9 +16,9 @@ Quick links: [Plugin directory](https://plugins.covel.cc/) · [World directory](
 | Authoring examples | Playable inventory, crafting, outfit, delivery and clock mechanics | This repository's [`examples/`](examples/) directory |
 | Community plugins | Third-party gameplay mechanics, rules, panels, and themes | Authors' repositories; this repository maintains the index |
 
-Starting with Covel `0.1.0-rc1`, image generation (`image@1`), speech synthesis (`speech@1`), and transcription (`transcribe@1`) are built into Covel core (`official.media-models`), and external plugins run inside a zero-network QuickJS sandbox. See [`plugins/README.md`](plugins/README.md) for migration notes on the removed legacy media/provider packages.
+Starting with Covel `0.1.0-rc1`, image generation (`image@1`), speech synthesis (`speech@1`), and transcription (`transcribe@1`) are built into Covel core (`official.media-models`). External **game plugins** (the default) run inside a zero-network QuickJS sandbox, while **host plugins** (`"scope": "host"`, such as [`plugins/openai-codex`](plugins/openai-codex/README.md)) run in Node outside the sandbox strictly in private mode with separately approved host and network permissions. See [`plugins/README.md`](plugins/README.md) for shipped official plugins and migration notes on removed legacy media packages.
 
-Maintenance, feature category, and runtime consent are separate concepts. Every external plugin—including official examples—requires explicit consent before its sandboxed code runs.
+Maintenance, feature category, and runtime consent are separate concepts. Every external plugin—whether a sandboxed game plugin or a host plugin, including official packages and examples—requires explicit consent before its code runs.
 
 ## Plugin directory
 
@@ -39,13 +39,14 @@ node cli/pack.ts trust covel.field-workshop
 
 You can also install from the live catalog API (`https://api.covel.cc/v1/catalog?kind=plugins&status=indexed&limit=100` with `--entry <id-or-key>`), a self-hosted `catalog.json`, or a local ZIP archive whose root contains `plugin.json` and `index.ts` without an extra wrapper directory.
 
-- Each plugin must declare a namespaced ID (`<namespace>.<name>`, never `official.*`), `title`, `summary`, `uses`, `version`, `covel`, and `license` in `plugin.json`, plus an `index.ts` entry module.
-- External plugins import only `#kernel`, `#contracts/*`, `zod`, and relative modules inside their own folder. They have no Node APIs, filesystem access, or network access, and the combined code and `texts/` files must stay under 1,000,000 bytes.
-- Any change to a plugin's code, texts, or declared `uses` contracts invalidates prior consent and requires fresh approval before loading.
+- Every plugin must declare a namespaced ID (`<namespace>.<name>`, never `official.*`), `title`, `summary`, `version`, `covel`, and `license` in `plugin.json`, plus an `index.ts` entry module, with combined code and `texts/` files under 1,000,000 bytes.
+- **Game plugins (default):** run inside a zero-network QuickJS sandbox with no Node APIs or filesystem access, import only `#kernel`, `#contracts/*`, `zod`, and relative modules inside their own folder, and declare gameplay capabilities in `uses`.
+- **Host plugins (`"scope": "host"`, e.g., [`plugins/openai-codex`](plugins/openai-codex/README.md)):** omit `uses`, run in Node outside the QuickJS sandbox (private mode only, never in `--public` mode), and declare explicit host `permissions` (such as secrets storage, allowlisted HTTP origins, and loopback callbacks) that require separate user approval.
+- Any change to a plugin's code, texts, declared `uses` contracts, or host `permissions` invalidates prior consent and requires fresh approval before loading.
 
 ## Trust and risks
 
-**Directory inclusion does not constitute a security audit or grant built-in privileges.** External plugins execute in a QuickJS sandbox without filesystem or network access, but contracts listed in `uses` can still affect gameplay state, read story facts (`facts@1`, `values@1`), or trigger model usage and costs (`model@1`, `agent@1`, `kernel@1/handoff`). Review code and declared contracts before granting trust.
+**Directory inclusion does not constitute a security audit or grant built-in privileges.** Game plugins execute in a QuickJS sandbox without filesystem or network access, yet contracts listed in `uses` can still affect gameplay state, read story facts (`facts@1`, `values@1`), or trigger model usage and costs (`model@1`, `agent@1`, `kernel@1/handoff`). Host plugins (`"scope": "host"`) execute in Node with the host and network capabilities you explicitly approve. Review code and declared contracts or host permissions before granting trust.
 
 The collection and download service never executes submitted third-party code. It validates static package layout and may cache immutable package ZIPs privately for download.
 

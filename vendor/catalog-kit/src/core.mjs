@@ -38,10 +38,12 @@ export function revisionRecord(entry, conflict, now) {
     sourceTreeHash: identity(entry), contentHash: entry.contentHash, hashScheme: entry.hashScheme, channel: value.channel,
     firstSeenAt: new Date(now).toISOString(), conflict, entry };
 }
-// Archival is a repository observation. Only a fresh validation of this exact
-// revision can clear it. Keep the immutable source commit and release evidence.
+// Archival and missing repository-level metadata (e.g. a root LICENSE added
+// without changing a subpackage tree) are repository observations. Only a fresh
+// validation of this exact revision can clear them. Keep the immutable source
+// commit and release evidence.
 export function revisionStatus(revision, current) {
-  if (revision.entry.status === "archived" && !revision.conflict &&
+  if ((revision.entry.status === "archived" || revision.entry.status === "pending") && !revision.conflict &&
       current.status === "indexed" && current.revisionId === revision.revisionId) return "indexed";
   return revision.entry.status;
 }

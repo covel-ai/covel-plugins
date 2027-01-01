@@ -28,7 +28,7 @@ function input(extra = {}) {
     ...extra,
   };
   const tree = Object.entries(files).map(([path, bytes]) => ({
-    path, type: "blob", mode: "100644", sha: createHash("sha1").update(`blob ${Buffer.byteLength(bytes)}\0${bytes}`).digest("hex"),
+    path, type: "blob", mode: "100644", size: Buffer.byteLength(bytes), sha: createHash("sha1").update(`blob ${Buffer.byteLength(bytes)}\0${bytes}`).digest("hex"),
   }));
   return {
     repo: { id: 42, owner: { id: 7, login: "author" }, name: "worlds", full_name: "author/worlds", default_branch: "main", private: false },
@@ -136,4 +136,37 @@ test("legacy world.yaml repositories are not indexed as Covel 0.1+ worlds", asyn
   assert.equal(entries.length, 1);
   assert.equal(entries[0].status, "pending");
   assert.deepEqual(entries[0].problems, ["missing-manifest"]);
+});
+
+test("extractWorlds validates bundled child plugins independently for required files and sandbox budgets", async () => {
+  const pluginJson = (id) => JSON.stringify({ id, title: { en: id }, summary: { en: `Summary for ${id}` } });
+  const chunk = "a".repeat(600_000);
+
+  // Multi-plugin world with > 1 MB aggregate across root + bundled children indexes cleanly.
+  const validMulti = await extractWorlds(input({
+    "demo/plugin.json": pluginJson("author.root"),
+    "demo/index.ts": chunk,
+    "demo/plugins/alpha/plugin.json": pluginJson("author.alpha"),
+    "demo/plugins/alpha/index.ts": chunk,
+    "demo/plugins/beta/plugin.json": pluginJson("author.beta"),
+    "demo/plugins/beta/index.ts": chunk,
+  }));
+  assert.equal(validMulti.entries[0].status, "indexed");
+
+  // Bundled child plugin missing index.ts marks the world pending with diagnostics.
+  const missingChildEntry = await extractWorlds(input({
+    "demo/plugins/alpha/plugin.json": pluginJson("author.alpha"),
+  }));
+  assert.equal(missingChildEntry.entries[0].status, "pending");
+  assert.deepEqual(missingChildEntry.entries[0].problems, ["invalid-manifest"]);
+  assert.ok(missingChildEntry.issues.some((i) => i.message.includes("missing-entry")));
+
+  // Single bundled child exceeding 1,000,000 bytes fails validation.
+  const oversizedChild = await extractWorlds(input({
+    "demo/plugins/alpha/plugin.json": pluginJson("author.alpha"),
+    "demo/plugins/alpha/index.ts": "a".repeat(1_000_001),
+  }));
+  assert.equal(oversizedChild.entries[0].status, "pending");
+  assert.deepEqual(oversizedChild.entries[0].problems, ["invalid-manifest"]);
+  assert.ok(oversizedChild.issues.some((i) => i.message.includes("1000000")));
 });

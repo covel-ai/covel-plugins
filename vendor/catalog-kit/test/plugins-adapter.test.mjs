@@ -127,3 +127,14 @@ test("validatePluginPackage validates exact root files without executing code", 
   assert.throws(() => validatePluginPackage(zip({ "plugin.json": makeManifest(), "index.ts": "", "theme.json": "{}", "theme.css": "body{}" }), entry), /title|Missing/i);
   assert.throws(() => validatePluginPackage(zip({ "plugin.json": makeManifest(), "index.ts": "x".repeat(1_000_001) }), entry), /1000000/);
 });
+
+test("plugins and worlds adapters share identical normalizeLocale exports", async () => {
+  const { normalizeLocale: pluginLocale } = await import("../adapters/plugins.mjs");
+  const { normalizeLocale: worldLocale } = await import("../adapters/worlds.mjs");
+  assert.equal(pluginLocale, worldLocale);
+  assert.equal(pluginLocale("en"), "en-US");
+  assert.equal(pluginLocale("zh"), "zh-CN");
+  assert.equal(pluginLocale("ja"), "ja");
+  assert.equal(pluginLocale("zh-Hant-TW"), "zh-Hant-TW");
+  assert.equal(pluginLocale("not_a_locale"), null);
+});

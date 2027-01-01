@@ -16,9 +16,9 @@
 | 开发示例 | 库存、制作、换装、履约和世界时钟的可玩示例 | 本仓 [`examples/`](examples/) |
 | 社区插件 | 第三方玩法规则、面板扩展与主题插件 | 作者仓库，本仓仅收录索引 |
 
-从 Covel `0.1.0-rc1` 起，图像生成（`image@1`）、语音合成（`speech@1`）与语音转写（`transcribe@1`）已内置到主仓核心（`official.media-models`），外部插件统一运行在零网络的 QuickJS 沙箱中。旧版媒体与供应商插件的移除说明见 [`plugins/README.zh-CN.md`](plugins/README.zh-CN.md)。
+从 Covel `0.1.0-rc1` 起，图像生成（`image@1`）、语音合成（`speech@1`）与语音转写（`transcribe@1`）已内置到主仓核心（`official.media-models`）。外部**游戏插件**（默认）运行在零网络的 QuickJS 沙箱中；而**宿主插件**（`"scope": "host"`，例如 [`plugins/openai-codex`](plugins/openai-codex/README.zh-CN.md)）仅在私有模式下经用户单独批准宿主与网络权限后，于沙箱外的 Node 环境中运行。官方插件与旧版媒体插件的移除说明见 [`plugins/README.zh-CN.md`](plugins/README.zh-CN.md)。
 
-官方维护、功能分类与运行授权是相互独立的概念。所有外部插件（包括官方示例）都必须在玩家明确同意其代码与声明的契约权限后才会运行。
+官方维护、功能分类与运行授权是相互独立的概念。所有外部插件（无论是沙箱游戏插件还是宿主插件，包括官方包与示例）都必须在用户明确同意后才会运行。
 
 ## 插件目录
 
@@ -39,13 +39,14 @@ node cli/pack.ts trust covel.field-workshop
 
 也可以通过在线目录 API（`https://api.covel.cc/v1/catalog?kind=plugins&status=indexed&limit=100`，配合 `--entry <id或key>`）、自托管 `catalog.json` 或本地 ZIP 安装；ZIP 根目录需直接包含 `plugin.json` 和 `index.ts`，不要额外嵌套一层目录。
 
-- 每个插件需在 `plugin.json` 中声明带命名空间的 ID（`<namespace>.<name>`，禁止使用 `official.*`）、`title`、`summary`、`uses`、`version`、`covel` 与 `license`，并在根目录提供 `index.ts`。
-- 外部插件只能导入 `#kernel`、`#contracts/*`、`zod` 及本目录相对模块，无 Node API、文件系统或网络访问权限；源码与 `texts/` 总计不得超过 1,000,000 字节。
-- 插件代码、文本或 `uses` 契约清单发生任何变化时，原有授权自动失效，加载前需要重新确认。
+- 每个插件都需在 `plugin.json` 中声明带命名空间的 ID（`<namespace>.<name>`，禁止使用 `official.*`）、`title`、`summary`、`version`、`covel` 与 `license`，在根目录提供 `index.ts`，且源码与 `texts/` 总计不得超过 1,000,000 字节。
+- **游戏插件（默认）**：运行在零网络的 QuickJS 沙箱中，无 Node API、文件系统或网络访问权限；只能导入 `#kernel`、`#contracts/*`、`zod` 及本目录相对模块，并在 `uses` 中声明所需玩法契约。
+- **宿主插件（`"scope": "host"`，如 [`plugins/openai-codex`](plugins/openai-codex/README.zh-CN.md)）**：不要求声明 `uses`，运行于 QuickJS 沙箱外的 Node 宿主进程（仅限私有模式，`--public` 公开模式绝不加载），需声明 `permissions`（如密库存储、HTTP 白名单源与本地回调端口）并由用户单独审阅授权。
+- 插件代码、文本、声明的 `uses` 契约或宿主 `permissions` 发生任何变化时，原有授权自动失效，加载前需要重新确认。
 
 ## 信任与风险
 
-**目录收录不代表安全审计，也不授予内置插件特权。** 外部插件运行在无文件与网络权限的 QuickJS 沙箱中，但 `uses` 中声明的契约仍可能修改游玩状态、读取剧情事实（`facts@1`、`values@1`）或触发模型调用与费用（`model@1`、`agent@1`、`kernel@1/handoff`）。请在授权前仔细审阅源码与所需契约。
+**目录收录不代表安全审计，也不授予内置插件特权。** 游戏插件运行在无文件与网络权限的 QuickJS 沙箱中，但 `uses` 中声明的契约仍可能修改游玩状态、读取剧情事实（`facts@1`、`values@1`）或触发模型调用与费用（`model@1`、`agent@1`、`kernel@1/handoff`）；宿主插件（`"scope": "host"`）则在 Node 环境中运行，拥有你明确批准的宿主与网络权限。请在授权前仔细审阅源码以及所声明的契约或宿主权限。
 
 采集和下载服务从不执行第三方代码，只进行静态布局校验并私有缓存不可变 ZIP 包供下载。
 

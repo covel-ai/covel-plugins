@@ -1,11 +1,12 @@
 import { readFile, readdir, mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createGitHubClient, discoverRepositories, diskCache, GitHubError, MetadataError, MAX_FILE_BYTES, readBlob, repositoryPath, repositoryTree } from "@covel/catalog-kit/github";
+import { createGitHubClient, diskCache, MetadataError, MAX_FILE_BYTES, repositoryPath } from "@covel/catalog-kit/github";
 import { createCatalog, parseCatalog } from "@covel/catalog-kit/schema";
-import { collectRound, fileCheckpoint } from "@covel/catalog-kit/round";
+import { fileCheckpoint } from "@covel/catalog-kit/round";
+import { collectCatalog } from "@covel/catalog-kit/collector";
 import { createRegistryGitHubClient } from "@covel/catalog-kit/proxy-client";
-import { extractPlugins, candidate } from "./metadata.mjs";
+import { extractPlugins } from "./metadata.mjs";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export function validateConfig(config) {
@@ -27,61 +28,18 @@ export async function loadInputs(directory = root) {
   for (const filename of filenames.filter((f) => f.endsWith(".json")).sort()) overrides.push(JSON.parse(await readFile(path.join(directory, "registry/plugins", filename), "utf8")));
   return { config, overrides };
 }
-export async function collectRemote({ get = createGitHubClient(), config, overrides = [], now = new Date(), checkpoint, onComplete = async () => {}, releaseCheckpoint, withReleases = true }) {
+export async function collectRemote({ get = createGitHubClient(), config, overrides = [], now = new Date(), checkpoint, onComplete = async () => {}, releaseCheckpoint }) {
   validateConfig(config);
-  const discovered = await discoverRepositories(get, config.topics, { now });
-  const seeds = new Set(config.seedRepositories.map((name) => name.toLowerCase()));
-  const excluded = new Set(Object.keys(config.excludeRepositories).map((name) => name.toLowerCase()));
-  const names = [...new Set([...discovered, ...seeds].map((name) => name.toLowerCase()))].filter((name) => !excluded.has(name)).sort();
-  const fetchedAt = now.toISOString();
-  const round = await collectRound({ names, config: { ...config, adapterVersion: 3, overrides }, checkpoint, now: () => fetchedAt,
-    collect: async (name) => {
-      const repo = await get(repositoryPath(name), { optional: true });
-      if (!repo || repo.private !== false || repo.disabled) return null;
-      repositoryPath(repo.full_name);
-      if (!Number.isSafeInteger(repo.id) || repo.id < 1) throw new GitHubError("Repository is missing numeric identity");
-      if (excluded.has(repo.full_name.toLowerCase())) return null;
-      const topic = config.topics.some((topic) => repo.topics?.includes(topic));
-      if (!topic && !seeds.has(name)) return null;
-      const discovery = topic ? "topic" : "seed";
-      const source = await repositoryTree(get, repo);
-      if (!source) return { repo, seed: seeds.has(name), entries: [candidate(repo, { config, discovery, fetchedAt, problems: ["empty-repository"] })], issues: [] };
-      return { repo, seed: seeds.has(name), ...await extractPlugins({ repo, ...source, read: (file) => readBlob(get, repositoryPath(repo.full_name), file), config, overrides, discovery, fetchedAt }) };
-    },
-    finalize: (results, { completedAt }) => {
-      const repositories = [...new Map(results.filter(Boolean).map((r) => [r.repo.id, r])).values()];
-      return { repositories, catalog: createCatalog({ kind: "plugins", mode: "github", generatedAt: completedAt, topics: config.topics, entries: repositories.flatMap((r) => r.entries), issues: repositories.flatMap((r) => r.issues) }) };
-    },
+  return collectCatalog({
+    kind: "plugins",
+    config,
+    overrides,
+    get,
+    checkpoint,
+    releaseCheckpoint,
+    onComplete,
+    now,
   });
-  // A fixed seed can survive membership reconciliation after a budget restart.
-  // Recheck the small seed list before publishing any previously completed data.
-  const unavailable = new Set();
-  for (const { repo, seed } of round.result.repositories) {
-    if (!seed) continue;
-    const live = await get(`/repositories/${repo.id}`, { optional: true });
-    if (!live || live.private !== false || live.disabled || live.id !== repo.id || live.owner?.id !== repo.owner?.id || live.full_name !== repo.full_name || live.archived !== repo.archived) unavailable.add(repo.id);
-  }
-  const repositories = round.result.repositories.filter(({ repo }) => !unavailable.has(repo.id)).map(({ repo }) => repo);
-  const original = round.result.catalog;
-  const catalog = createCatalog({ ...original, entries: original.entries.filter((entry) => !unavailable.has(entry.repositoryId)), issues: original.issues.filter((issue) => !round.result.repositories.some(({ repo }) => unavailable.has(repo.id) && repo.full_name === issue.repository)) });
-  let releaseRound;
-  if (withReleases) {
-    const { collectReleases } = await import("@covel/catalog-kit/releases");
-    releaseRound = await collectReleases({ get, repositories, entries: catalog.entries, checkpoint: releaseCheckpoint, config: { ...config, adapterVersion: 3 }, now,
-      extractAtCommit: async (repo, commitSha) => {
-        const base = repositoryPath(repo.full_name);
-        const commit = await get(`${base}/commits/${commitSha}`, { immutable: true });
-        if (commit.sha !== commitSha || !/^[a-f0-9]{40,64}$/.test(commit.commit?.tree?.sha ?? "")) throw new GitHubError("Invalid release commit");
-        const response = await get(`${base}/git/trees/${commit.commit.tree.sha}?recursive=1`, { immutable: true });
-        if (response.truncated !== false || !Array.isArray(response.tree)) throw new GitHubError("Incomplete release tree");
-        return extractPlugins({ repo, tree: response.tree, commitSha, read: (file) => readBlob(get, base, file), config, overrides, discovery: config.topics.some((topic) => repo.topics?.includes(topic)) ? "topic" : "seed", fetchedAt });
-      },
-    });
-  }
-  await onComplete(catalog, releaseRound?.releases ?? [], releaseRound?.issues ?? []);
-  if (releaseRound) await releaseRound.acknowledge();
-  await round.acknowledge();
-  return catalog;
 }
 export async function collectLocal({ directory = root, config, overrides = [] }) {
   validateConfig(config);

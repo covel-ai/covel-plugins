@@ -27,6 +27,7 @@ export class CatalogStore {
       CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, entry_key TEXT NOT NULL, version TEXT, channel TEXT NOT NULL, source_hash TEXT NOT NULL, conflict INTEGER NOT NULL, created INTEGER NOT NULL, data TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS revisions_by_package ON revisions(entry_key,created);
       CREATE TABLE IF NOT EXISTS observations (id TEXT PRIMARY KEY, revision_id TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS observations_revision ON observations(revision_id);
       CREATE TABLE IF NOT EXISTS tag_bindings (entry_key TEXT NOT NULL, tag TEXT NOT NULL, commit_sha TEXT NOT NULL, PRIMARY KEY(entry_key,tag));
       CREATE TABLE IF NOT EXISTS artifacts (revision_id TEXT NOT NULL, packager_version TEXT NOT NULL, sha256 TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(revision_id,packager_version));
       CREATE TABLE IF NOT EXISTS policies (sequence INTEGER PRIMARY KEY, data TEXT NOT NULL);
@@ -180,14 +181,25 @@ export class CatalogStore {
   }
   versions(key) {
     const current = this.detail(key);
-    return this.db.prepare("SELECT data FROM revisions WHERE entry_key=? ORDER BY created DESC,id LIMIT 200").all(key).map(json).map((revision) => {
-      const artifacts = this.db.prepare("SELECT data FROM artifacts WHERE revision_id=?").all(revision.revisionId).map(json).map(({ storageKey, ...artifact }) => artifact);
-      const blocked = Boolean(this.ruleFor({ ...revision.entry, ownerId: current.ownerId }, this.latestArtifact(revision.revisionId)));
+    const policy = this.policy();
+    const revisions = this.db.prepare("SELECT data FROM revisions WHERE entry_key=? ORDER BY created DESC,id LIMIT 200").all(key).map(json);
+    if (current.revisionId && !revisions.some((r) => r.revisionId === current.revisionId)) {
+      const active = json(this.db.prepare("SELECT data FROM revisions WHERE id=? AND entry_key=?").get(current.revisionId, key));
+      if (active) {
+        if (revisions.length >= 200) revisions.pop();
+        revisions.unshift(active);
+      }
+    }
+    return revisions.map((revision) => {
+      const artifactRows = this.db.prepare("SELECT data FROM artifacts WHERE revision_id=? ORDER BY rowid DESC").all(revision.revisionId).map(json);
+      const artifact = artifactRows[0] ?? null;
+      const artifacts = artifactRows.map(({ storageKey, ...item }) => item);
+      const blocked = Boolean(this.ruleFor({ ...revision.entry, ownerId: current.ownerId }, artifact, policy));
       const observations = this.db.prepare("SELECT data FROM observations WHERE revision_id=? ORDER BY rowid DESC LIMIT 200").all(revision.revisionId).map(json);
-      const artifact = this.latestArtifact(revision.revisionId);
       const { covelVersion, license, readmeUrl } = revision.entry;
       const status = revisionStatus(revision, current);
-      return { ...revision, contentHash: artifact?.contentHash ?? revision.contentHash, hashScheme: artifact?.hashScheme ?? revision.hashScheme, entry: undefined, metadata: { covelVersion, license, readmeUrl, status }, artifacts, blocked, observations };
+      const effectiveLicense = status === "indexed" && revision.revisionId === current.revisionId ? (license ?? current.license) : license;
+      return { ...revision, contentHash: artifact?.contentHash ?? revision.contentHash, hashScheme: artifact?.hashScheme ?? revision.hashScheme, entry: undefined, metadata: { covelVersion, license: effectiveLicense, readmeUrl, status }, artifacts, blocked, observations };
     });
   }
   revision(key, id) {
@@ -199,7 +211,8 @@ export class CatalogStore {
     if (status !== "indexed") fail(409, "not_distributable", "This revision has incomplete package metadata");
     if (revision.conflict) fail(409, "version_conflict", "This version conflicts with a previously published version");
     this.assertAllowed({ ...revision.entry, ownerId: current.ownerId });
-    return { ...revision, entry: { ...revision.entry, status, ownerId: current.ownerId, repository: current.repository, repositoryUrl: current.repositoryUrl } };
+    const license = revision.revisionId === current.revisionId ? (revision.entry.license ?? current.license) : revision.entry.license;
+    return { ...revision, entry: { ...revision.entry, status, license, ownerId: current.ownerId, repository: current.repository, repositoryUrl: current.repositoryUrl } };
   }
   latestArtifact(revisionId) {
     return revisionId ? json(this.db.prepare("SELECT data FROM artifacts WHERE revision_id=? ORDER BY rowid DESC LIMIT 1").get(revisionId)) : null;

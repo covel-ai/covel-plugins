@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm, lstat } from "node:fs/promises";
 import path from "node:path";
 import { zip } from "fflate";
-import { parseManifest as parseWorldManifest, validateThemeManifest, validateWorldStructure } from "../adapters/worlds.mjs";
+import { parseManifest as parseWorldManifest, partitionWorldPlugins, validateThemeManifest, validateWorldStructure } from "../adapters/worlds.mjs";
 import { parseJsonObject, validateCovelPluginManifest, validatePluginSandboxBytes } from "../adapters/plugins.mjs";
 import { fingerprintFiles, fingerprintTree, HASH_SCHEME, PACKAGER_VERSION, safePath, sha256 } from "./hash.mjs";
 import { GitHubError, MetadataError } from "./github.mjs";
@@ -50,15 +50,29 @@ function packageFiles(tree, packagePath, limits) {
   return [...files].sort(([a], [b]) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
 }
 
+function decodeBase64Strict(content) {
+  const encoded = content.replace(/\s+/g, "");
+  if (encoded.length % 4 !== 0) throw new MetadataError("Invalid blob base64");
+  if (!encoded.length) return Buffer.alloc(0);
+  const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+  const body = padding ? encoded.slice(0, -padding) : encoded;
+  // Non-backtracking scan avoids V8 Irregexp stack overflow on multi-megabyte blobs.
+  if (!body.length || /[^A-Za-z0-9+/]/.test(body)) throw new MetadataError("Invalid blob base64");
+  if ((padding === 2 && !/[AQgw]/.test(body.at(-1))) || (padding === 1 && !/[AEIMQUYcgkosw048]/.test(body.at(-1)))) {
+    throw new MetadataError("Invalid blob base64");
+  }
+  const data = Buffer.from(encoded, "base64");
+  if (data.length !== (encoded.length / 4) * 3 - padding) throw new MetadataError("Invalid blob base64");
+  return data;
+}
+
 async function bytesFor(get, repository, file, limits) {
   const blob = await get(`/repos/${repository}/git/blobs/${file.sha}`, {
     immutable: true,
     responseLimitBytes: Math.min(300 * 1024 * 1024, Math.ceil(file.size * 1.5) + 4096),
   });
   if (blob.encoding !== "base64" || typeof blob.content !== "string" || blob.content.length > Math.ceil(file.size * 1.5) + 100 || (blob.size !== undefined && blob.size !== file.size)) throw new MetadataError("Git blob encoding or size differs from its tree");
-  const encoded = blob.content.replace(/\s/g, "");
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) throw new MetadataError("Invalid blob base64");
-  const data = Buffer.from(encoded, "base64");
+  const data = decodeBase64Strict(blob.content);
   if (data.length !== file.size || data.length > limits.maxFileBytes || data.length > limits.maxUnpackedBytes) throw new MetadataError("Git blob byte size does not match its tree");
   const objectHash = createHash(file.sha.length === 64 ? "sha256" : "sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
   if (objectHash !== file.sha) throw new MetadataError("Git blob content hash does not match its tree");
@@ -81,11 +95,21 @@ export function validateWorldPackage(files, entry) {
   const { problems } = validateWorldStructure(manifest, hasFile);
   if (problems.length) throw new MetadataError(`World package failed validation: ${problems.join(", ")}`);
   if (hasFile("theme.json")) validateThemeManifest(textOf("theme.json"), hasFile);
-  if (hasFile("plugin.json")) {
-    const pkg = hasFile("package.json") ? parseJsonObject(textOf("package.json"), "package.json") : null;
-    const companion = validateCovelPluginManifest(parseJsonObject(textOf("plugin.json"), "plugin.json"), pkg, hasFile);
-    if (companion.problems.length) throw new MetadataError(`Companion plugin.json failed validation: ${companion.problems.join(", ")}`);
-    validatePluginSandboxBytes(files);
+  const seenPluginIds = new Set();
+  for (const [pluginPrefix, subset] of partitionWorldPlugins(files)) {
+    const label = (name) => `${pluginPrefix}${name}`;
+    const hasChildFile = (rel) => subset.has(rel);
+    const childText = (name) => {
+      const raw = content(label(name));
+      if (!raw) throw new MetadataError(`Missing ${label(name)} in archive`);
+      return Buffer.from(raw).toString("utf8");
+    };
+    const pkg = hasChildFile("package.json") ? parseJsonObject(childText("package.json"), label("package.json")) : null;
+    const companion = validateCovelPluginManifest(parseJsonObject(childText("plugin.json"), label("plugin.json")), pkg, hasChildFile);
+    if (companion.problems.length) throw new MetadataError(`Companion ${label("plugin.json")} failed validation: ${companion.problems.join(", ")}`);
+    if (seenPluginIds.has(companion.id)) throw new MetadataError(`Duplicate bundled plugin id: ${companion.id}`);
+    seenPluginIds.add(companion.id);
+    validatePluginSandboxBytes(subset);
   }
   for (const file of files.keys()) {
     if (file !== "world.json" && /(^|\/)world\.json$/.test(file)) throw new MetadataError("Nested world.json is not allowed in a single world archive");

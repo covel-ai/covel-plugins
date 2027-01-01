@@ -181,3 +181,89 @@ test("10,000 entries keep query payload bounded to 24 summaries", (t) => {
   assert.ok(Buffer.byteLength(JSON.stringify(page)) < 60_000);
   assert.ok(performance.now() - start < 2000, "First-page query exceeds the 2s regression budget");
 });
+
+test("revalidated pending revision becomes downloadable after repository license is added without tree change", (t) => {
+  const { store, tick } = setup(t);
+  const old = store.publish(catalog([entry({
+    status: "pending", license: null, problems: ["missing-license"], installUrl: null, pinnedUrl: null, github: undefined, ref: undefined,
+  })])).entries[0];
+  const { key, revisionId } = old;
+  const read = () => store.revision(key, revisionId);
+  assert.throws(read, { code: "not_distributable" });
+  assert.equal(store.versions(key)[0].metadata.status, "pending");
+  assert.equal(store.versions(key)[0].metadata.license, null);
+
+  // Root repository gains MIT LICENSE in a new commit; subpackage sourceTreeHash is unchanged.
+  tick(1);
+  const current = store.publish(catalog([entry({
+    commitSha: "d".repeat(40), status: "indexed", license: "MIT", problems: [],
+  })], { generatedAt: stamp(1) })).entries[0];
+  assert.equal(current.revisionId, revisionId);
+  assert.equal(read().entry.status, "indexed");
+  assert.equal(read().entry.license, "MIT");
+  assert.equal(read().entry.commitSha, old.commitSha);
+  assert.equal(store.versions(key)[0].metadata.status, "indexed");
+  assert.equal(store.versions(key)[0].metadata.license, "MIT");
+
+  const a = artifact();
+  store.saveArtifact(revisionId, a);
+  const ticket = store.issueTicket(key, revisionId, a, "license-added-request-001");
+  assert.equal(store.redeem(ticket.token).revision.revisionId, revisionId);
+  const lock = { entryKey: key, revisionId, hashScheme: a.hashScheme, artifactSha256: a.artifactSha256,
+    contentHash: a.contentHash, sourceRef: current.sourceRef, updatePolicy: "branch" };
+  assert.equal(store.checkUpdate(lock, { hostVersion: "0.1.0-rc1", contractsVerified: true }).state, "current");
+
+  // Immutable revision record in SQLite retains original source evidence.
+  const stored = JSON.parse(store.db.prepare("SELECT data FROM revisions WHERE id=?").get(revisionId).data);
+  assert.equal(stored.entry.status, "pending");
+  assert.equal(stored.entry.license, null);
+  assert.equal(stored.entry.commitSha, old.commitSha);
+
+  // Reverting to pending or advancing to a new package tree stops distributing the old pending revision.
+  tick(2);
+  store.publish(catalog([entry({ status: "pending", license: null, problems: ["missing-license"] })], { generatedAt: stamp(2) }));
+  assert.throws(() => store.redeem(ticket.token), { code: "not_distributable" });
+  tick(3);
+  store.publish(catalog([entry({ sourceTreeHash: "e".repeat(64) })], { generatedAt: stamp(3) }));
+  assert.throws(read, { code: "not_distributable" });
+});
+
+test("bounded versions history always includes active current revision after 201+ revisions and branch revert", (t) => {
+  const { store, tick } = setup(t);
+  const hex = (n) => n.toString(16).padStart(64, "0");
+  const commit = (n) => n.toString(16).padStart(40, "0");
+  const rev1 = store.publish(catalog([entry({ sourceTreeHash: hex(1), commitSha: commit(1) })])).entries[0];
+  for (let i = 2; i <= 201; i++) {
+    tick(i);
+    store.publish(catalog([entry({ sourceTreeHash: hex(i), commitSha: commit(i) })], { generatedAt: stamp(i) }));
+  }
+  // Branch reverts back to rev 1's source tree on commit 202.
+  tick(202);
+  const reverted = store.publish(catalog([entry({ sourceTreeHash: hex(1), commitSha: commit(202) })], { generatedAt: stamp(202) })).entries[0];
+  assert.equal(reverted.revisionId, rev1.revisionId);
+
+  const history = store.versions(rev1.key);
+  assert.equal(history.length, 200);
+  const active = history.find((v) => v.revisionId === rev1.revisionId);
+  assert.ok(active, "Active reverted revision must remain present in bounded versions history");
+  assert.equal(active.metadata.status, "indexed");
+  assert.equal(active.conflict, false);
+  assert.equal(active.blocked, false);
+  assert.equal(active.observations.length, 2);
+
+  // Policy blocks and artifact hashes still project accurately on the reverted active revision.
+  const a = artifact();
+  store.saveArtifact(rev1.revisionId, a);
+  store.publishPolicy(policy([{ id: "block-rev1", artifactSha256: a.artifactSha256, reason: "blocked", createdAt: time }], { sequence: 2, version: "test-2" }));
+  const blockedActive = store.versions(rev1.key).find((v) => v.revisionId === rev1.revisionId);
+  assert.equal(blockedActive.blocked, true);
+  assert.equal(blockedActive.contentHash, a.contentHash);
+});
+
+test("observations_revision index exists and serves observation lookups by revision_id", (t) => {
+  const { store } = setup(t);
+  const index = store.db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='observations_revision'").get();
+  assert.equal(index?.name, "observations_revision");
+  const plan = store.db.prepare("EXPLAIN QUERY PLAN SELECT data FROM observations WHERE revision_id=? ORDER BY rowid DESC LIMIT 200").all("rev-1");
+  assert.ok(plan.some((row) => String(row.detail).includes("observations_revision")), `Expected observations_revision index in plan: ${JSON.stringify(plan)}`);
+});

@@ -73,9 +73,13 @@ Adapters read manifests by the Covel 0.1+ pack contract (`plugin.json` + `index.
 permission approval or successful installation. Moderation and artifact availability
 are separate dimensions. Archived entries are filterable and hidden by default.
 An archived repository cannot serve downloads. If a later snapshot indexes the
-same revision, downloads, version metadata and update checks use its validated
-status while retaining the original commit. A different revision, a pending
-observation or a release conflict cannot reactivate an archived revision.
+same revision without conflict (including unarchiving or gaining missing
+repository-level metadata such as a root license without changing a subpackage
+tree), downloads, version metadata and update checks use its validated status
+while retaining the original commit. A different revision, a pending observation
+or a release conflict cannot reactivate an archived or pending revision. Bounded
+version-history responses always include the active current revision so branch
+reverts past the page cap remain selectable and downloadable.
 
 ## Immutable revisions and artifacts
 
