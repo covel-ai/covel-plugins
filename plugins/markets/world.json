@@ -1,0 +1,15 @@
+{
+  "title": { "en": "Mistport Markets & Caravans", "zh": "雾港商市与货队" },
+  "summary": {
+    "en": "Trade salt, kelp, fog-oil and brass valves across Mistport districts and charter caravans across shifting tides.",
+    "zh": "在雾港各区买卖海盐、海藻、雾油与黄铜潮阀，并随潮汐时机派出不同护运方案的商队。"
+  },
+  "extends": "mistport",
+  "plugins": ["covel.markets"],
+  "settings": {
+    "official.sheet": {
+      "values": { "file": { "en": "values.en.json", "zh": "values.zh.json" } }
+    },
+    "covel.markets": { "file": { "en": "markets.en.json", "zh": "markets.zh.json" } }
+  }
+}

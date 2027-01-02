@@ -1,70 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { after, before, test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { applyGameplaySelection, finishMistportSetup, kernel, loadExtension, loadWorld, setupShowcase } from "./quickjs-harness.mjs";
 
-assert.ok(process.env.COVEL_DIR, "Set COVEL_DIR to a Covel checkout with dependencies installed");
-const covel = (file) => import(pathToFileURL(resolve(process.env.COVEL_DIR, file)));
-const { createKernel, kernel } = await covel("kernel/index.ts");
-const { applyGameplaySelection } = await covel("cli/gameplay.ts");
-const { findPacks } = await covel("cli/packs.ts");
-const { loadPlugins, snapshot } = await covel("cli/plugins.ts");
-const { loadExtension, loadWorld } = await covel("cli/program.ts");
-const { grantPermission } = await covel("cli/trust.ts");
-const { modelDemo } = await covel("plugins/model-demo/index.ts");
-const { storageMemory } = await covel("plugins/storage-memory/index.ts");
-
-let scratch, packs, plugins, texts;
-const root = resolve(import.meta.dirname, "..");
-
-before(async () => {
-  scratch = mkdtempSync(join(tmpdir(), "covel-showcase-"));
-  const games = join(scratch, "games.db");
-  packs = findPacks({ packs: join(root, "plugins") }, join(root, "examples/shift-bell"));
-  assert.deepEqual([...packs.errors], []);
-  // Use the CLI's consent and QuickJS sandbox path, including manifest uses and slot checks.
-  for (const id of ["covel.atlas", "covel.schedules", "covel.combat-card", "covel.shift-bell"]) {
-    const { folder, uses, slot } = packs.plugins.get(id);
-    grantPermission(packs, games, { id, uses, slot, digest: snapshot(folder).digest });
-  }
-  ({ plugins, texts } = await loadPlugins(packs, games));
-});
-
-after(() => {
-  if (scratch) rmSync(scratch, { recursive: true, force: true });
-});
+const { packs, scratch, extension, play } = await setupShowcase(["covel.atlas", "covel.schedules", "covel.combat-card", "covel.shift-bell"]);
 
 // Stack a data-only extension on the one shipped with the plugin.
 async function extended(world, plugin, additions, tag = "extra") {
-  const extra = join(scratch, `${world}-${tag}`);
-  mkdirSync(extra, { recursive: true });
-  writeFileSync(join(extra, "world.json"), JSON.stringify({ title: { en: "Extra" }, extends: world, ...additions }));
+  const extra = extension(world, tag, additions);
   const folders = [packs.plugins.get(plugin).folder, extra];
   const { start } = await loadWorld(packs.worlds.get(world).folder, "en", folders, packs);
   return applyGameplaySelection(start, packs);
-}
-
-async function play(start, opening) {
-  const requests = [];
-  const demo = modelDemo((req) => requests.push(req));
-  const host = createKernel({ plugins: [storageMemory(), demo, ...plugins], texts });
-  start.settings[start.main].openings = [{ id: "start", text: opening }];
-  const game = await host.create({ id: start.origin.world, ...start });
-  const errors = [];
-  game.subscribe((event) => { if (event.type === "failed") errors.push(event.error); });
-  const resumed = await game.resume();
-  assert.ok(resumed?.ok, JSON.stringify(resumed));
-  const call = async (name, input = null) => {
-    const result = await game.call(name, input);
-    assert.ok(result.ok, name + ": " + JSON.stringify(result.error));
-    // game.call reports the player's result separately from any queued handoff.
-    assert.deepEqual(errors, []);
-    return result.value;
-  };
-  const views = async (id) => (await game.views()).filter((v) => v.plugin === id).map((v) => game.render(v));
-  return { game, call, views, requests };
 }
 
 test("Mistport: 12 trips reveal routes, enforce tides and undo a narrated descent", async () => {
@@ -78,8 +25,7 @@ test("Mistport: 12 trips reveal routes, enforce tides and undo a narrated descen
     } },
   });
   const { game, call, views, requests } = await play(start, "The tide is falling at the piers.");
-  for (const option of ["apprentice", "noticing", "dark"]) await call("character@1/choose", { option });
-  await call("character@1/describe", { skip: true });
+  await finishMistportSetup(call);
 
   const map = async () => (await views("covel.atlas")).find((block) => block.type === "choices");
   const location = async () => [(await call("scene@1/current")).place, (await call("time@1/now")).elapsed];

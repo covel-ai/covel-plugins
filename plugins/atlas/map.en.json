@@ -13,7 +13,8 @@
     { "id": "stairs", "from": "soundless-inn", "to": "clocktower", "name": "Clocktower stairs", "parts": 1 },
     { "id": "quay", "from": "soundless-inn", "to": "mid-harbor", "name": "Back to the piers", "parts": 1 },
     { "id": "downhill", "from": "clocktower", "to": "mid-harbor", "name": "Down to the piers", "parts": 2 },
-    { "id": "descent", "from": "tide-seal-gate", "to": "undertow", "name": "Undertow Ruins", "parts": 1, "openParts": ["Low Tide (00:00)"], "hazard": "A fourth bell rings under the exposed steps." },
+    { "id": "descent", "unless": { "faction.council-lockdown.stage": ["sealed"] }, "from": "tide-seal-gate", "to": "undertow", "name": "Undertow Ruins", "parts": 1, "openParts": ["Low Tide (00:00)"], "hazard": "A fourth bell rings under the exposed steps." },
+    { "id": "hatch", "from": "mid-harbor", "to": "undertow", "name": "Salt Fangs hatch", "parts": 1, "revealIf": { "faction.salt-fangs-smuggle.stage": ["hatch-open"] }, "openParts": ["Ebb Tide (18:00)"], "hazard": "Three knocks on the planks. The channel opens onto dripping stone steps." },
     { "id": "seawall", "from": "tide-seal-gate", "to": "mid-harbor", "name": "Seawall to the piers", "parts": 1 },
     { "id": "ascent", "from": "undertow", "to": "tide-seal-gate", "name": "Climb back to the gate", "parts": 1 }
   ]

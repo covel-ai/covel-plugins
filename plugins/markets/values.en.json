@@ -1,0 +1,10 @@
+[
+  {
+    "id": "harbor-marks",
+    "name": "Harbor Marks",
+    "start": 40,
+    "min": 0,
+    "max": 9999,
+    "rule": "Trade scrip managed strictly by Mistport Markets. Never alter directly; it changes only through market trades and settled caravans."
+  }
+]

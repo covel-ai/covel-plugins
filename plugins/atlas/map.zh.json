@@ -1,20 +1,21 @@
 {
   "places": [
     { "id": "mid-harbor", "x": 40, "y": 65, "name": "中港栈桥" },
-    { "id": "soundless-inn", "x": 15, "y": 30, "name": "无声酒馆" },
+    { "id": "soundless-inn", "x": 15, "y": 30, "name": "无声栈" },
     { "id": "clocktower", "x": 47, "y": 12, "name": "上城潮汐钟塔" },
-    { "id": "tide-seal-gate", "x": 78, "y": 45, "name": "封潮闸门" },
+    { "id": "tide-seal-gate", "x": 78, "y": 45, "name": "封潮关与褪水阶" },
     { "id": "undertow", "x": 82, "y": 87, "name": "下潮区沉没遗迹" }
   ],
   "routes": [
-    { "id": "inn", "from": "mid-harbor", "to": "soundless-inn", "name": "无声酒馆", "parts": 1 },
+    { "id": "inn", "from": "mid-harbor", "to": "soundless-inn", "name": "无声栈", "parts": 1 },
     { "id": "lift", "from": "mid-harbor", "to": "clocktower", "name": "乘潮汐升降梯去钟塔", "parts": 2, "openParts": ["涨潮（06:00）"] },
-    { "id": "gate", "from": "mid-harbor", "to": "tide-seal-gate", "name": "封潮闸门", "parts": 1 },
+    { "id": "gate", "from": "mid-harbor", "to": "tide-seal-gate", "name": "封潮关与褪水阶", "parts": 1 },
     { "id": "stairs", "from": "soundless-inn", "to": "clocktower", "name": "沿石阶登钟塔", "parts": 1 },
     { "id": "quay", "from": "soundless-inn", "to": "mid-harbor", "name": "返回中港栈桥", "parts": 1 },
     { "id": "downhill", "from": "clocktower", "to": "mid-harbor", "name": "下坡回栈桥", "parts": 2 },
-    { "id": "descent", "from": "tide-seal-gate", "to": "undertow", "name": "下潮区沉没遗迹", "parts": 1, "openParts": ["枯潮（00:00）"], "hazard": "露出水面的石阶下，传来了第四声钟响。" },
+    { "id": "descent", "unless": { "faction.council-lockdown.stage": ["sealed"] }, "from": "tide-seal-gate", "to": "undertow", "name": "下潮区沉没遗迹", "parts": 1, "openParts": ["枯潮（00:00）"], "hazard": "露出水面的石阶下，传来了第四声钟响。" },
+    { "id": "hatch", "from": "mid-harbor", "to": "undertow", "name": "盐牙会暗舱", "parts": 1, "revealIf": { "faction.salt-fangs-smuggle.stage": ["hatch-open"] }, "openParts": ["退潮（18:00）"], "hazard": "船板下传来三声轻叩，暗渠尽头露出了湿漉漉的石阶。" },
     { "id": "seawall", "from": "tide-seal-gate", "to": "mid-harbor", "name": "沿海堤回栈桥", "parts": 1 },
-    { "id": "ascent", "from": "undertow", "to": "tide-seal-gate", "name": "爬回封潮闸门", "parts": 1 }
+    { "id": "ascent", "from": "undertow", "to": "tide-seal-gate", "name": "沿褪水阶爬回封潮关", "parts": 1 }
   ]
 }

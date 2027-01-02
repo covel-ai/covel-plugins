@@ -8,17 +8,21 @@ import { items } from "#contracts/items";
 import { narration } from "#contracts/narration";
 import { scene } from "#contracts/scene";
 import { time } from "#contracts/time";
-import { readValues, values } from "#contracts/values";
+import { holds, readValues, values } from "#contracts/values";
 
 const id = z.string().trim().min(1).max(64);
 const name = z.string().trim().min(1).max(100).optional();
 const coordinate = z.number().min(0).max(100);
+const conditions = z.record(z.string(), z.union([
+  z.array(id).min(1), z.strictObject({ min: z.int().optional(), max: z.int().optional() }),
+]));
+const rule = conditions.refine((v) => Object.keys(v).length > 0, "A route rule needs at least one condition");
 const route = z.strictObject({
   id, from: id, to: id, name,
   parts: z.int().min(1).max(1000),
-  if: z.record(z.string(), z.union([
-    z.array(id).min(1), z.strictObject({ min: z.int().optional(), max: z.int().optional() }),
-  ])).default({}),
+  if: conditions.default({}),
+  unless: rule.optional(),
+  revealIf: rule.optional(),
   needsItem: id.optional(),
   openParts: z.array(id).min(1).optional(),
   hazard: z.string().trim().min(1).max(500).optional(),
@@ -46,7 +50,7 @@ type C = Ctx<typeof uses, typeof state, typeof settings>;
 type Route = z.infer<typeof route>;
 type Choices = Extract<BlockInput, { type: "choices" }>;
 
-function mapLayout(settings: C["settings"], visited: Set<string>, discovered: Set<string>, current: string | null, options: Map<string, number>): Choices["layout"] {
+function mapLayout(settings: C["settings"], routes: Route[], visited: Set<string>, discovered: Set<string>, current: string | null, options: Map<string, number>): Choices["layout"] {
   const places = settings.places.filter(({ id }) => discovered.has(id));
   if (!places.length) return;
   const indices = new Map(places.map(({ id }, i) => [id, i]));
@@ -55,7 +59,7 @@ function mapLayout(settings: C["settings"], visited: Set<string>, discovered: Se
   }));
   // Parallel and return trips share a line. Only routes explored from a visited origin appear.
   const edges = new Map<string, [number, number]>();
-  for (const route of settings.routes) {
+  for (const route of routes) {
     if (!visited.has(route.from)) continue;
     const a = indices.get(route.from), b = indices.get(route.to);
     if (a === undefined || b === undefined) continue;
@@ -69,25 +73,23 @@ function mapLayout(settings: C["settings"], visited: Set<string>, discovered: Se
 async function departures(ctx: C) {
   const { place, placeName } = await ctx.use.scene.current(null);
   const { part, elapsed } = await ctx.use.time.now(null);
-  const routes = ctx.settings.routes.filter((r) => r.from === place);
+  // Filter undiscovered paths before producing either buttons or map edges.
+  const needsValues = ctx.settings.routes.some((r) => r.revealIf || (r.from === place && (r.unless || Object.keys(r.if).length)));
+  const current = needsValues ? await readValues(ctx.use.providers) : new Map<string, number | string>();
+  const visible = ctx.settings.routes.filter((r) => !r.revealIf || holds(current, r.revealIf));
+  const routes = visible.filter((r) => r.from === place);
   const bag = routes.some((r) => r.needsItem) ? await ctx.use.bags[0]?.list(null) : undefined;
-  const current = routes.some((r) => Object.keys(r.if).length) ? await readValues(ctx.use.providers) : undefined;
 
   function blocked(r: Route): Exclude<Text, string> | undefined {
     if (r.openParts && !r.openParts.includes(part)) return { key: "closed", values: { parts: r.openParts.join(" / ") } };
     if (r.needsItem && !bag?.some((i) => i.id === r.needsItem)) return { key: "missing", values: { item: r.needsItem } };
-    for (const [key, want] of Object.entries(r.if)) {
-      const now = current?.get(key);
-      const met = Array.isArray(want) ? typeof now === "string" && want.includes(now)
-        : typeof now === "number" && now >= (want.min ?? -Infinity) && now <= (want.max ?? Infinity);
-      if (!met) return { key: "condition" };
-    }
+    if (!holds(current, r.if) || (r.unless && holds(current, r.unless))) return { key: "condition" };
   }
 
   const trips = routes.map((route) => ({
     route, blocked: blocked(route), narrator: route.hazard || route.narrate ? ctx.use.narrators[0] : undefined,
   }));
-  return { place, placeName, elapsed, trips };
+  return { place, placeName, elapsed, trips, visible };
 }
 
 export default definePlugin({ id: "covel.atlas", settings, uses, state })
@@ -142,11 +144,11 @@ export default definePlugin({ id: "covel.atlas", settings, uses, state })
   .provide(view, {
     async show(_, ctx) {
       if (!ctx.settings.routes.length) return [];
-      const { place, placeName, trips, elapsed: at } = await departures(ctx);
+      const { place, placeName, trips, visible, elapsed: at } = await departures(ctx);
       const visited = new Set(await ctx.state.get("visited"));
       if (place) visited.add(place);
       const discovered = new Set(visited);
-      for (const r of ctx.settings.routes) if (visited.has(r.from)) discovered.add(r.to);
+      for (const r of visible) if (visited.has(r.from)) discovered.add(r.to);
       const options: Choices["options"] = [];
       const destinations = new Map<string, number>();
       const rows = trips.map(({ route, blocked, narrator }) => {
@@ -163,7 +165,7 @@ export default definePlugin({ id: "covel.atlas", settings, uses, state })
         type: "card", title: { key: "title", values: { name: placeName ?? place ?? "", visited: visited.size, discovered: discovered.size } },
         text: rows.length ? undefined : { key: "empty" }, rows,
       }];
-      const layout = mapLayout(ctx.settings, visited, discovered, place, destinations);
+      const layout = mapLayout(ctx.settings, visible, visited, discovered, place, destinations);
       if (options.length || layout) panels.push({ type: "choices", options, layout });
       return panels.map((block) => ({ place: "panel" as const, block }));
     },

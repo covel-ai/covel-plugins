@@ -1,0 +1,15 @@
+{
+  "id": "covel.markets",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "gameplay",
+  "tags": ["economy", "trade", "caravans", "time"],
+  "author": { "name": "Covel Contributors", "url": "https://github.com/covel-ai" },
+  "uses": ["scene@1", "time@1", "items@1", "activity@1", "sheet@1", "values@1"],
+  "title": { "en": "Mistport Markets", "zh": "雾港商市" },
+  "summary": {
+    "en": "Trade commodity cargo across districts with live supply, demand, tide shifts and offscreen caravans. Zero model calls.",
+    "zh": "在各区商市买卖大宗货箱，价格随供需、库存与潮时波动，并可选择护运方案派出离线货队。不调用模型。"
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "goods": [
+    {
+      "id": "sea-salt",
+      "name": "干海盐",
+      "about": "防潮蜡封的晒制粗盐桶",
+      "base": 6
+    },
+    {
+      "id": "tide-kelp",
+      "name": "潮汐海藻",
+      "about": "褪水阶石缝采收的矿盐海藻",
+      "base": 8
+    },
+    {
+      "id": "fog-oil",
+      "name": "灯塔雾油",
+      "about": "专供栈灯与钟塔长明灯的澄净雾油",
+      "base": 12
+    },
+    {
+      "id": "brass-valves",
+      "name": "黄铜潮阀",
+      "about": "上城工坊铸造的精密闸阀",
+      "base": 18
+    }
+  ],
+  "markets": [
+    {
+      "place": "mid-harbor",
+      "name": "中港栈桥",
+      "listings": [
+        { "good": "sea-salt", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "涨潮（06:00）" },
+        { "good": "tide-kelp", "stock": 6, "target": 6, "cap": 9, "demand": -15 },
+        { "good": "fog-oil", "stock": 4, "target": 4, "cap": 8, "demand": 5 },
+        { "good": "brass-valves", "stock": 2, "target": 2, "cap": 8, "demand": 35, "peakPart": "满潮（12:00）" }
+      ]
+    },
+    {
+      "place": "soundless-inn",
+      "name": "无声栈",
+      "listings": [
+        { "good": "sea-salt", "stock": 2, "target": 2, "cap": 9, "demand": 35, "peakPart": "枯潮（00:00）" },
+        { "good": "tide-kelp", "stock": 2, "target": 2, "cap": 8, "demand": 25 },
+        { "good": "fog-oil", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "退潮（18:00）" },
+        { "good": "brass-valves", "stock": 3, "target": 3, "cap": 6, "demand": 10 }
+      ]
+    },
+    {
+      "place": "clocktower",
+      "name": "上城潮汐钟塔",
+      "listings": [
+        { "good": "sea-salt", "stock": 4, "target": 4, "cap": 8, "demand": 5 },
+        { "good": "tide-kelp", "stock": 2, "target": 2, "cap": 8, "demand": 25 },
+        { "good": "fog-oil", "stock": 2, "target": 2, "cap": 9, "demand": 40, "peakPart": "枯潮（00:00）" },
+        { "good": "brass-valves", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "涨潮（06:00）" }
+      ]
+    },
+    {
+      "place": "tide-seal-gate",
+      "name": "封潮关与褪水阶",
+      "listings": [
+        { "good": "sea-salt", "stock": 2, "target": 2, "cap": 9, "demand": 40, "peakPart": "枯潮（00:00）" },
+        { "good": "tide-kelp", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "枯潮（00:00）" },
+        { "good": "fog-oil", "stock": 2, "target": 2, "cap": 8, "demand": 30, "peakPart": "满潮（12:00）" },
+        { "good": "brass-valves", "stock": 3, "target": 3, "cap": 8, "demand": 15 }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "pier-to-gate",
+      "from": "mid-harbor",
+      "to": "tide-seal-gate",
+      "name": "海堤货道 → 封潮关与褪水阶",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["满潮（12:00）"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "pier-to-tower",
+      "from": "mid-harbor",
+      "to": "clocktower",
+      "name": "升降货道 → 上城潮汐钟塔",
+      "parts": 3,
+      "maxCargo": 4,
+      "patrolParts": ["满潮（12:00）"],
+      "guildFee": 5,
+      "smuggleFee": 2,
+      "reliefFee": 2
+    },
+    {
+      "id": "inn-to-tower",
+      "from": "soundless-inn",
+      "to": "clocktower",
+      "name": "后阶暗道 → 上城潮汐钟塔",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["满潮（12:00）"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "inn-to-pier",
+      "from": "soundless-inn",
+      "to": "mid-harbor",
+      "name": "码头短途 → 中港栈桥",
+      "parts": 1,
+      "maxCargo": 4,
+      "patrolParts": ["涨潮（06:00）"],
+      "guildFee": 3,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "tower-to-pier",
+      "from": "clocktower",
+      "to": "mid-harbor",
+      "name": "崖道下行 → 中港栈桥",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["满潮（12:00）"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "gate-to-inn",
+      "from": "tide-seal-gate",
+      "to": "soundless-inn",
+      "name": "雾巷货道 → 无声栈",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["涨潮（06:00）"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    }
+  ]
+}

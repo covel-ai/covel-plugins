@@ -1,0 +1,144 @@
+{
+  "goods": [
+    {
+      "id": "sea-salt",
+      "name": "Dry Sea-Salt",
+      "about": "Cured harbor salt packed in waxed kegs",
+      "base": 6
+    },
+    {
+      "id": "tide-kelp",
+      "name": "Tide-Kelp",
+      "about": "Mineral-rich kelp harvested off the drawdown steps",
+      "base": 8
+    },
+    {
+      "id": "fog-oil",
+      "name": "Lamp Fog-Oil",
+      "about": "Clean-burning oil distilled for pier and tower lanterns",
+      "base": 12
+    },
+    {
+      "id": "brass-valves",
+      "name": "Brass Tide-Valves",
+      "about": "Precision sluice fittings cast in the Upper City",
+      "base": 18
+    }
+  ],
+  "markets": [
+    {
+      "place": "mid-harbor",
+      "name": "Mid-Harbor Piers",
+      "listings": [
+        { "good": "sea-salt", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "Rising Tide (06:00)" },
+        { "good": "tide-kelp", "stock": 6, "target": 6, "cap": 9, "demand": -15 },
+        { "good": "fog-oil", "stock": 4, "target": 4, "cap": 8, "demand": 5 },
+        { "good": "brass-valves", "stock": 2, "target": 2, "cap": 8, "demand": 35, "peakPart": "High Tide (12:00)" }
+      ]
+    },
+    {
+      "place": "soundless-inn",
+      "name": "The Soundless Inn",
+      "listings": [
+        { "good": "sea-salt", "stock": 2, "target": 2, "cap": 9, "demand": 35, "peakPart": "Low Tide (00:00)" },
+        { "good": "tide-kelp", "stock": 2, "target": 2, "cap": 8, "demand": 25 },
+        { "good": "fog-oil", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "Ebb Tide (18:00)" },
+        { "good": "brass-valves", "stock": 3, "target": 3, "cap": 6, "demand": 10 }
+      ]
+    },
+    {
+      "place": "clocktower",
+      "name": "Upper City Tide Clocktower",
+      "listings": [
+        { "good": "sea-salt", "stock": 4, "target": 4, "cap": 8, "demand": 5 },
+        { "good": "tide-kelp", "stock": 2, "target": 2, "cap": 8, "demand": 25 },
+        { "good": "fog-oil", "stock": 2, "target": 2, "cap": 9, "demand": 40, "peakPart": "Low Tide (00:00)" },
+        { "good": "brass-valves", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "Rising Tide (06:00)" }
+      ]
+    },
+    {
+      "place": "tide-seal-gate",
+      "name": "Tide-Seal Gate & Drawdown Steps",
+      "listings": [
+        { "good": "sea-salt", "stock": 2, "target": 2, "cap": 9, "demand": 40, "peakPart": "Low Tide (00:00)" },
+        { "good": "tide-kelp", "stock": 7, "target": 7, "cap": 10, "demand": -25, "peakPart": "Low Tide (00:00)" },
+        { "good": "fog-oil", "stock": 2, "target": 2, "cap": 8, "demand": 30, "peakPart": "High Tide (12:00)" },
+        { "good": "brass-valves", "stock": 3, "target": 3, "cap": 8, "demand": 15 }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "pier-to-gate",
+      "from": "mid-harbor",
+      "to": "tide-seal-gate",
+      "name": "Seawall to Tide-Seal Gate",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["High Tide (12:00)"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "pier-to-tower",
+      "from": "mid-harbor",
+      "to": "clocktower",
+      "name": "Hoist Road to Tide Clocktower",
+      "parts": 3,
+      "maxCargo": 4,
+      "patrolParts": ["High Tide (12:00)"],
+      "guildFee": 5,
+      "smuggleFee": 2,
+      "reliefFee": 2
+    },
+    {
+      "id": "inn-to-tower",
+      "from": "soundless-inn",
+      "to": "clocktower",
+      "name": "Backstairs to Tide Clocktower",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["High Tide (12:00)"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "inn-to-pier",
+      "from": "soundless-inn",
+      "to": "mid-harbor",
+      "name": "Quay Run to Mid-Harbor Piers",
+      "parts": 1,
+      "maxCargo": 4,
+      "patrolParts": ["Rising Tide (06:00)"],
+      "guildFee": 3,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "tower-to-pier",
+      "from": "clocktower",
+      "to": "mid-harbor",
+      "name": "Cliff Switchback to Mid-Harbor",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["High Tide (12:00)"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    },
+    {
+      "id": "gate-to-inn",
+      "from": "tide-seal-gate",
+      "to": "soundless-inn",
+      "name": "Fog Alley to The Soundless Inn",
+      "parts": 2,
+      "maxCargo": 4,
+      "patrolParts": ["Rising Tide (06:00)"],
+      "guildFee": 4,
+      "smuggleFee": 1,
+      "reliefFee": 2
+    }
+  ]
+}
