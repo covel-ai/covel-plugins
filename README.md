@@ -13,6 +13,7 @@ Quick links: [Plugin directory](https://plugins.covel.cc/) · [World directory](
 | Group | Purpose | Maintained in |
 | --- | --- | --- |
 | Built-in plugins | Core gameplay, narrative, agent, and media plugins (`official.*`) | [Covel main repository](https://github.com/ackness/covel) |
+| [Optional official plugins](plugins/README.md) | Mistport travel, factions, rumors and trade, school schedules and messages, and card combat | This repository’s [`plugins/`](plugins/) directory |
 | Authoring examples | Playable inventory, crafting, outfit, delivery and clock mechanics | This repository's [`examples/`](examples/) directory |
 | Community plugins | Third-party gameplay mechanics, rules, panels, and themes | Authors' repositories; this repository maintains the index |
 

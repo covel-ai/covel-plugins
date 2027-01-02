@@ -25,14 +25,22 @@ Install the linked package and review its permissions before granting consent un
 | World | Plugin | Choose before starting |
 | --- | --- | --- |
 | Mistport (`mistport`) | [Atlas](atlas/README.md) · `covel.atlas` | **Extensions → Mistport Tide Routes**. Leave the piers at ebb tide and reach the gate as the route to the ruins opens. |
+| Mistport | [Faction Clocks](factions/README.md) · `covel.factions` | **Mistport Faction Clocks**. Reach the gate before the third tide change and decide whether to jam the winch. |
+| Mistport | [Rumor Network](rumors/README.md) · `covel.rumors` | **Mistport Rumor Network**. Follow a story from the asylum to the piers or challenge it before it spreads. |
+| Mistport | [Markets](markets/README.md) · `covel.markets` | **Mistport Markets & Caravans**. Buy salt at the piers and sell it at the gate or hire a caravan. |
 | Haruka Academy (`haruka-academy`) | [NPC Timetables](schedules/README.md) · `covel.schedules` | **Extensions → Mio’s School Day**. Stay in class through lunch for Mio’s farewell. |
+| Haruka Academy | [Campus Line & Rumor Wall](phone-social/README.md) · `covel.phone-social` | **Sea Breeze Line & Rumor Wall**. Check the ledger before dusk and choose between a private reply and a public correction. |
 | Lantern Barrow (`lantern-barrow`) | [Steel & Tempo](combat-card/README.md) · `covel.combat-card` | **Combat → Steel & Tempo** replaces `official.combat-dnd`. Block before playing Riposte. |
 
-The first two packages include a world extension that enables the plugin and supplies routes or a timetable. Selecting the plugin alone under **Additional plugins** leaves these lists empty. Travel, schedules and card play run locally. A marked encounter or a return to the narrator after combat can use your configured model.
+Try all four Mistport extensions together. Dispatch salt before leaving the piers. Each tide advances faction agendas, caravans and rumor spread. A sealed gate blocks the descent even at low tide. After the Salt Fangs open their hatch you can leave the piers by that route at ebb. The two school extensions also work together. Classmates can text after leaving the room.
+
+Use **Extensions** for these world packs. Selecting only an **Additional plugin** leaves its routes, timetable or market data unloaded. Ordinary actions run locally. A marked encounter or a return to the narrator after combat can use your configured model.
 
 ### Offline playtest
 
-With dependencies installed in both checkouts, run `COVEL_DIR=../covel pnpm test:showcase` from the plugin repository. Adjust `COVEL_DIR` if needed. The test plays 12 trips in Mistport, two school days and a seeded duel in QuickJS using fixed answers and in-memory saves. No API key or paid calls are needed.
+Install the Covel checkout's dependencies and run `COVEL_DIR=../covel pnpm test:showcase` here, adjusting the path as needed. Temporary permissions and a demo model exercise the map, gate closure, rumor spread, caravans, school messages, schedules and card combat in QuickJS. Tests cover undo, branches and reopening saves without an API key.
+
+The 60-action Mistport run selects trades, trips and interventions from the choices a player sees. It forks before the gate closes and restores a shipment in transit in a fresh game engine. None of those actions require a model call.
 
 ## Authoring examples
 

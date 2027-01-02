@@ -8,7 +8,7 @@
     "test": "pnpm run test:registry",
     "test:registry": "node --test scripts/*.test.mjs",
     "check:covel": "node scripts/check-covel.mjs",
-    "test:showcase": "node --test scripts/showcase-10turn-quickjs.mjs",
+    "test:showcase": "node --test \"scripts/*-quickjs.mjs\"",
     "test:catalog": "pnpm kit:check && pnpm --dir node_modules/@covel/catalog-kit test && node --test scripts/catalog/*.test.mjs",
     "collect": "node scripts/catalog/collect.mjs",
     "collect:local": "node scripts/catalog/collect.mjs --local",

@@ -13,6 +13,7 @@
 | 分组 | 用途 | 维护位置 |
 | --- | --- | --- |
 | 内置插件 | 核心玩法、叙事、Agent 与媒体插件（`official.*`） | [Covel 主仓](https://github.com/ackness/covel) |
+| [官方可选插件](plugins/README.zh-CN.md) | 雾港旅行、派系、传闻与贸易，校园日程和私信，卡牌战斗 | 本仓库的 [`plugins/`](plugins/) 目录 |
 | 开发示例 | 库存、制作、换装、履约和世界时钟的可玩示例 | 本仓 [`examples/`](examples/) |
 | 社区插件 | 第三方玩法规则、面板扩展与主题插件 | 作者仓库，本仓仅收录索引 |
 

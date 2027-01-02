@@ -31,6 +31,35 @@ jobs:
       - run: pnpm collect:local
       - run: pnpm build:site
 
+  gameplay:
+    name: Play sandboxed extensions offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COVEL_DIR: ./covel-runtime
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ackness/covel
+          ref: b98fed1524bceaba1040f33769e6ad447aa5f9c6
+          path: covel-runtime
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: covel-runtime/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: covel-runtime/mise.toml
+          cache: pnpm
+          cache-dependency-path: covel-runtime/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: covel-runtime
+      - run: node scripts/check-covel.mjs
+      - run: node --test "scripts/*-quickjs.mjs"
+
   site:
     name: Site browser tests
     runs-on: ubuntu-latest

@@ -17,7 +17,11 @@ const EXAMPLES = [
 const OFFICIAL_PLUGINS = [
   "plugins/atlas",
   "plugins/combat-card",
+  "plugins/factions",
+  "plugins/markets",
   "plugins/openai-codex",
+  "plugins/phone-social",
+  "plugins/rumors",
   "plugins/schedules",
 ];
 
