@@ -1,0 +1,21 @@
+{
+  "id": "covel.factions",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "world",
+  "tags": ["world", "factions", "time", "clocks"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": ["time@1", "scene@1", "watch@1", "activity@1", "changes@1"],
+  "title": {
+    "en": "Faction Clocks",
+    "zh": "派系时钟"
+  },
+  "summary": {
+    "en": "Factions advance deterministic agendas on the world clock, publish public watches, expose values for routes or plots, and respond to player intervention without model calls.",
+    "zh": "各派系按世界时钟推进确定性议程，发布公开关注状态，向路线或剧情暴露状态值，并在不调用模型的情况下响应玩家干预。"
+  }
+}

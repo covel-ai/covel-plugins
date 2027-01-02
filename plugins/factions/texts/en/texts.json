@@ -1,0 +1,22 @@
+{
+  "title": "Faction Clocks",
+  "empty": "No active faction agendas right now.",
+  "row_name": "{faction} · {title}",
+  "status_active": "{progress}/{max} · Under way",
+  "status_active_stage": "{progress}/{max} · {stage}",
+  "status_completed": "{progress}/{max} · Completed",
+  "status_completed_stage": "{progress}/{max} · Completed ({stage})",
+  "status_foiled": "{progress}/{max} · Foiled",
+  "action_parts": "{label} ({parts, plural, one {# shift} other {# shifts}})",
+  "milestone_title": "Faction Shift",
+  "milestone_row_name": "{faction} · {label}",
+  "no_clock": "A world clock is required before faction interventions can run.",
+  "stale": "Time has moved on. Review the updated faction clocks first.",
+  "unknown_action": "That faction action is not configured.",
+  "action_unavailable": "That intervention is not available from your current position or clock state.",
+  "fact_active": "Faction agenda ({faction} — {title}): {progress}/{max} in progress.",
+  "fact_stage": "Faction agenda ({faction} — {title}): {progress}/{max} at milestone \"{stage}\" — {summary}",
+  "fact_completed": "Faction agenda completed ({faction} — {title}, {progress}/{max}): {summary}",
+  "fact_foiled": "Faction agenda foiled ({faction} — {title}, halted at {progress}/{max}).",
+  "check_rules": "Faction clocks advance deterministically with the world clock and player interventions. Treat listed reached milestones and foiled states as established public state, and do not assume unreached future milestones have occurred."
+}

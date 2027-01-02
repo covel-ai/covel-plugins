@@ -1,0 +1,28 @@
+{
+  "title": {
+    "en": "Mistport Faction Clocks",
+    "zh": "雾港派系时钟"
+  },
+  "summary": {
+    "en": "Mistport Council's Tide-Seal Lockdown and the Salt Fangs' smuggling hatch advance with each tide watch, driving the Tide-Seal Crisis objective unless you intervene.",
+    "zh": "雾港议会的封潮令封锁与盐牙会的走私暗舱会随每次潮时更替推进，推动“封潮关危机”目标，除非你出手干预。"
+  },
+  "extends": "mistport",
+  "plugins": ["covel.factions"],
+  "settings": {
+    "covel.factions": {
+      "file": {
+        "en": "factions.en.json",
+        "zh": "factions.zh.json"
+      }
+    },
+    "official.plot": {
+      "points": {
+        "file": {
+          "en": "plot.en.json",
+          "zh": "plot.zh.json"
+        }
+      }
+    }
+  }
+}

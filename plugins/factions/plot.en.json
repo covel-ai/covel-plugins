@@ -1,0 +1,19 @@
+[
+  {
+    "id": "tide-seal-crisis",
+    "quest": "Tide-Seal Crisis",
+    "about": "Mistport Council is rushing to drop the Tide-Seal Gate portcullis before the deep ebb opens the Drawdown Steps. Intervene at Tide-Seal Gate & Drawdown Steps before the third watch seals it shut.",
+    "goal": "Disrupt the Council lockdown before Tide-Seal Gate seals",
+    "if": {
+      "faction.council-lockdown.stage": ["foiled"]
+    },
+    "tell": "With the Tide-Seal winch jammed open, Council enforcers cannot drop the portcullis during this ebb.",
+    "deadline": {
+      "label": "Before Tide-Seal Gate seals",
+      "if": {
+        "faction.council-lockdown.stage": ["sealed"]
+      },
+      "missed": "The Tide-Seal portcullis has dropped shut under the Tide-Seal Decree, cutting off civilian passage down the Drawdown Steps."
+    }
+  }
+]

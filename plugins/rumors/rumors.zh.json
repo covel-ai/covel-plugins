@@ -1,0 +1,130 @@
+{
+  "places": [
+    {
+      "id": "mid-harbor",
+      "name": "中港栈桥",
+      "neighbors": ["soundless-inn", "tide-seal-gate", "clocktower"]
+    },
+    {
+      "id": "soundless-inn",
+      "name": "无声栈",
+      "neighbors": ["mid-harbor", "clocktower"]
+    },
+    {
+      "id": "clocktower",
+      "name": "上城潮汐钟塔",
+      "neighbors": ["mid-harbor", "soundless-inn", "guild-archive", "stilltide-asylum"]
+    },
+    {
+      "id": "guild-archive",
+      "name": "验潮师公会塔与封档库",
+      "neighbors": ["clocktower"]
+    },
+    {
+      "id": "stilltide-asylum",
+      "name": "静潮病院",
+      "neighbors": ["clocktower"]
+    },
+    {
+      "id": "tide-seal-gate",
+      "name": "封潮关与褪水阶",
+      "neighbors": ["mid-harbor", "undertow"]
+    },
+    {
+      "id": "undertow",
+      "name": "下潮区沉没遗迹",
+      "neighbors": ["tide-seal-gate"]
+    }
+  ],
+  "rumors": [
+    {
+      "id": "fourth-bell",
+      "source": "mid-harbor",
+      "reporter": "老码头船夫",
+      "topic": "第四声钟响",
+      "text": "老船夫私下议论，第四声潮钟只有在海底有什么东西顶动钟塔齿轮时才会响起。",
+      "distorted": "酒馆常客赌咒说上城潮汐钟塔的齿轮已经震裂，是海港底下有件古遗物苏醒了。",
+      "startAt": 0,
+      "if": {},
+      "maxHops": 2,
+      "ttl": 5
+    },
+    {
+      "id": "asylum-lights",
+      "source": "stilltide-asylum",
+      "reporter": "夜班护工",
+      "topic": "静潮病院底层病房",
+      "text": "夜班护工说，第四声钟响前片刻，静潮病院上锁的底层病房里亮起了青色雾灯。",
+      "distorted": "坊间传言静潮病院底层病房里的病人早在钟塔敲响前几个钟头，就齐声念出了深退潮的时辰。",
+      "startAt": 1,
+      "if": {},
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "council-decree-word",
+      "source": "clocktower",
+      "reporter": "上城信差",
+      "topic": "封潮关封锁令",
+      "text": "从上城潮汐钟塔下来的信差说，灰隼已拿到密令，打算在两个时段内放下封潮关铁闸。",
+      "distorted": "码头脚夫传言议会巡逻队已在海堤抓人，只要拎着雾灯靠近就会被押走。",
+      "if": {
+        "faction.council-lockdown.stage": ["decree", "inspections"]
+      },
+      "maxHops": 2,
+      "ttl": 5
+    },
+    {
+      "id": "council-gate-sealed",
+      "source": "tide-seal-gate",
+      "reporter": "被劝返的探险者",
+      "topic": "封潮关落闸",
+      "text": "从褪水阶折返的探险者说，灰隼私队已经放下封潮关铁闸，禁止一切平民下探下潮区。",
+      "distorted": "街巷流言说雾港议会给封潮关上了死锁，还扣押了整个深退潮期间所有出海小艇。",
+      "if": {
+        "faction.council-lockdown.stage": ["sealed"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "winch-jammed-talk",
+      "source": "tide-seal-gate",
+      "reporter": "闸口搬运工",
+      "topic": "封潮关绞盘遭破坏",
+      "text": "刚下褪水阶的搬运工说，有人拿铁楔卡死了封潮关绞盘，铁闸现在卡在半空落不下来。",
+      "distorted": "栈桥流言说盐牙会派人当着灰隼的面砸毁了整座封潮关齿轮箱。",
+      "if": {
+        "faction.council-lockdown.stage": ["foiled"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "smuggle-hatch-whisper",
+      "source": "soundless-inn",
+      "reporter": "无声栈常客",
+      "topic": "栈桥暗舱",
+      "text": "无声栈的熟客低声说，铁姑悄悄开了中港栈桥下的一道水下暗舱，肯交抽成的探险者都能走。",
+      "distorted": "黑市掮客吹嘘盐牙会直接从无声栈地窖挖通了一条干爽密道直抵下潮区沉没遗迹。",
+      "if": {
+        "faction.salt-fangs-smuggle.stage": ["hatch-open"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "inn-raid-talk",
+      "source": "clocktower",
+      "reporter": "港务值班文书",
+      "topic": "无声栈清扫",
+      "text": "值班文书透露有人交出了盐牙会的跑腿时刻表，议会巡逻队据此突袭了无声栈后巷。",
+      "distorted": "码头传言雾港议会已经查封了整座无声栈，把铁姑的买家全押进了崖顶牢房。",
+      "if": {
+        "faction.salt-fangs-smuggle.stage": ["foiled"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    }
+  ]
+}

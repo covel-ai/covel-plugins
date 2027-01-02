@@ -1,0 +1,164 @@
+{
+  "clocks": [
+    {
+      "id": "council-lockdown",
+      "faction": "雾港议会",
+      "title": "封潮关封锁令",
+      "place": "clocktower",
+      "max": 3,
+      "start": 0,
+      "cadence": 1,
+      "visibility": "public",
+      "milestones": [
+        {
+          "id": "decree",
+          "at": 1,
+          "label": "巡逻队张贴封潮令",
+          "summary": "议会巡逻队钉上紧急封潮令告示，并开始沿封潮关与褪水阶通道查验下潮许可。",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "议会巡逻队正在封潮关与褪水阶通道查验下潮许可。",
+            "impact": "无证下潮会引来盘查，港口鉴定附加费随之上涨。",
+            "endWhen": "议会封锁遭到破坏或解除。"
+          }
+        },
+        {
+          "id": "inspections",
+          "at": 2,
+          "label": "封潮关设卡盘查",
+          "summary": "灰隼私队收紧封潮关与褪水阶封锁线，并将黑市私货盘查加倍。",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "灰隼私队封锁了封潮关与褪水阶外围，并加倍盘查私货。",
+            "impact": "经过封潮关会遭到严密检查，黑市遗物风险溢价翻倍。",
+            "endWhen": "议会封锁遭到破坏或解除。"
+          }
+        },
+        {
+          "id": "sealed",
+          "at": 3,
+          "label": "封潮关落闸封锁",
+          "summary": "议会按封潮令放下封潮关铁闸，禁止无证平民经由褪水阶下探下潮区。",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "封潮关与褪水阶已按封潮令落闸关闭。",
+            "impact": "在封锁打破之前，平民无法经由封潮关下探下潮区。",
+            "endWhen": "议会封锁遭到破坏或解除。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "salt-fangs-smuggle",
+      "faction": "盐牙会",
+      "title": "下潮区走私暗舱",
+      "place": "soundless-inn",
+      "max": 3,
+      "start": 0,
+      "cadence": 2,
+      "visibility": "public",
+      "milestones": [
+        {
+          "id": "runners",
+          "at": 1,
+          "label": "夜行脚夫出动",
+          "summary": "铁姑手下的跑腿正悄悄在无声栈后巷转运未鉴定遗物箱。",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "soundless-inn",
+            "state": "盐牙会脚夫正在无声栈后巷悄然转运打捞货箱。",
+            "impact": "无声栈附近的黑市买家活跃起来，同时刻意避开议会巡灯。",
+            "endWhen": "议会突袭瓦解盐牙会的暗线。"
+          }
+        },
+        {
+          "id": "surcharge",
+          "at": 2,
+          "label": "黑市悬赏加码",
+          "summary": "在议会施压下，盐牙会抬高遗物赏金，并着手疏通中港栈桥下的暗舱。",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "soundless-inn",
+            "state": "盐牙会开出高额遗物赏金，同时准备开启中港栈桥绕行暗舱。",
+            "impact": "未鉴定遗物在无声栈的黑市出价显著上涨。",
+            "endWhen": "议会突袭瓦解盐牙会的暗线。"
+          }
+        },
+        {
+          "id": "hatch-open",
+          "at": 3,
+          "label": "栈桥暗舱开启",
+          "summary": "铁姑开启了中港栈桥木板下的走私暗舱，绕开封潮关的议会关卡。",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "mid-harbor",
+            "state": "中港栈桥木板下的盐牙会走私暗舱已悄然开启。",
+            "impact": "探险者可向盐牙会缴纳抽成，借道暗舱避开议会关卡。",
+            "endWhen": "议会突袭查封中港栈桥走私暗舱。"
+          }
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "sabotage-seal",
+      "label": "卡死封潮关绞盘",
+      "description": "趁换班空隙把铁楔塞进封潮关闸门齿轮箱，迫使议会封锁停摆，并给盐牙会争取时间。",
+      "clock": "council-lockdown",
+      "place": "tide-seal-gate",
+      "minProgress": 1,
+      "maxProgress": 2,
+      "once": true,
+      "parts": 1,
+      "delta": 0,
+      "foil": true,
+      "also": [
+        {
+          "clock": "salt-fangs-smuggle",
+          "delta": 1,
+          "foil": false
+        }
+      ],
+      "outcome": "你趁巡逻换班把铁楔死死卡进封潮关绞盘齿轮箱。铁闸卡在半空无法落下，议会封锁计划受挫，盐牙会跑腿趁乱加快了暗舱布置。",
+      "watch": {
+        "id": "faction-winch-jammed",
+        "target": "tide-seal-gate",
+        "state": "封潮关铁闸绞盘遭人破坏，目前卡在开启位置。",
+        "impact": "在上城技师更换齿轮销之前，议会私队无法落闸封门。",
+        "endWhen": "上城技师修好封潮关绞盘。"
+      }
+    },
+    {
+      "id": "tip-council",
+      "label": "向议会举报盐牙暗舱",
+      "description": "把跑腿交接时刻交给上城潮汐钟塔的陈议长文书，瓦解盐牙会暗线并加快封锁进度。",
+      "clock": "salt-fangs-smuggle",
+      "place": "clocktower",
+      "minProgress": 1,
+      "maxProgress": 2,
+      "once": true,
+      "parts": 1,
+      "delta": 0,
+      "foil": true,
+      "also": [
+        {
+          "clock": "council-lockdown",
+          "delta": 1,
+          "foil": false
+        }
+      ],
+      "outcome": "你将盐牙会跑腿的换班表交给了上城潮汐钟塔的议会文书。巡逻队立刻清扫无声栈后巷，封堵走私暗舱，同时加快了封潮关的封锁步伐。",
+      "watch": {
+        "id": "faction-inn-raid",
+        "target": "soundless-inn",
+        "state": "议会巡逻队清扫了无声栈后巷。",
+        "impact": "盐牙会脚夫四散避风头，黑市买家暂时销声匿迹。",
+        "endWhen": "盐牙会在中港重新建立暗线。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "当地传闻 · {place}",
+  "disclaimer": "以下均为此地流传的带来源传闻，仅属耳闻，并非确证事实。",
+  "empty": "目前尚未有新传闻传到{place}。",
+  "row_source": "{reporter} · 本地传闻（未证实）",
+  "row_spread": "{reporter} · 传自{source}（传经 {hops} 站，未证实）",
+  "row_source_disputed": "{reporter} · 本地传闻（存疑）",
+  "row_spread_disputed": "{reporter} · 传自{source}（传经 {hops} 站，存疑）",
+  "quash_label": "当场辟谣：{topic}",
+  "quash_desc": "在此地质疑{reporter}的说法，阻止流言继续向外扩散。",
+  "quashed": "你在{place}当众质疑了{reporter}的说法，在流言继续传开前让众人半信半疑。",
+  "no_context": "传闻系统需要世界时钟与当前场景位置。",
+  "stale": "时间已经推进，请先查看此处更新后的传闻。",
+  "unavailable": "当前地点没有这条活跃传闻。",
+  "already_quashed": "你已经在此地质疑过这条传闻。",
+  "fact_report": "【未证实传闻 · 听闻于{place}；源头：{source}，相距 {hops} 站；传述者：{reporter}】：“{text}”",
+  "fact_disputed": "【存疑传闻 · 听闻于{place}；源头：{source}，相距 {hops} 站；传述者：{reporter}，已被玩家当场质疑】：“{text}”",
+  "fact_framing": "上述传闻仅代表当地流传的口头说法，切勿在未经直接核实前将其当作确凿事实。",
+  "check_rules": "传闻属于带来源归属的地方流言，并非既成事实。除非玩家或场景直接核实，否则不要将未证实传闻写入 watch@1 或当作确证真相。"
+}

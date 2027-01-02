@@ -1,0 +1,19 @@
+[
+  {
+    "id": "tide-seal-crisis",
+    "quest": "封潮关危机",
+    "about": "雾港议会正趁深退潮露出褪水阶前急着放下封潮关铁闸。在第三班潮时落闸前赶到封潮关与褪水阶阻止封锁。",
+    "goal": "在封潮关落闸前阻止议会封锁",
+    "if": {
+      "faction.council-lockdown.stage": ["foiled"]
+    },
+    "tell": "封潮关绞盘被铁楔卡死后，议会私队这班潮时已无法落闸封门。",
+    "deadline": {
+      "label": "封潮关落闸前",
+      "if": {
+        "faction.council-lockdown.stage": ["sealed"]
+      },
+      "missed": "封潮关铁闸已按封潮令轰然落下，平民经由褪水阶下探下潮区的通道被彻底截断。"
+    }
+  }
+]

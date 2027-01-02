@@ -1,0 +1,20 @@
+{
+  "title": {
+    "en": "Mistport Rumor Network",
+    "zh": "雾港传闻网"
+  },
+  "summary": {
+    "en": "Harbor hearsay spreads one district per tide watch across Mistport, strictly filtered to where you stand and attributed as reports, not truth.",
+    "zh": "港口流言随潮汐每时段向邻近街区扩散一跳，严格按你的所在地点过滤，并明确标注为未经证实的传闻。"
+  },
+  "extends": "mistport",
+  "plugins": ["covel.rumors"],
+  "settings": {
+    "covel.rumors": {
+      "file": {
+        "en": "rumors.en.json",
+        "zh": "rumors.zh.json"
+      }
+    }
+  }
+}

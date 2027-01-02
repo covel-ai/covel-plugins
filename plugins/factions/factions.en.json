@@ -1,0 +1,164 @@
+{
+  "clocks": [
+    {
+      "id": "council-lockdown",
+      "faction": "Mistport Council",
+      "title": "Tide-Seal Lockdown",
+      "place": "clocktower",
+      "max": 3,
+      "start": 0,
+      "cadence": 1,
+      "visibility": "public",
+      "milestones": [
+        {
+          "id": "decree",
+          "at": 1,
+          "label": "Harbor Patrols Posted",
+          "summary": "Council patrols nail up emergency Tide-Seal Decree notices and begin checking salvage permits along the approach to Tide-Seal Gate.",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "Council patrols inspect salvage permits along the approach to Tide-Seal Gate & Drawdown Steps.",
+            "impact": "Unpermitted salvage draws patrol scrutiny and raises harbor appraisal surcharges.",
+            "endWhen": "The Council lockdown is disrupted or lifted."
+          }
+        },
+        {
+          "id": "inspections",
+          "at": 2,
+          "label": "Gate Cordoned",
+          "summary": "Captain Grey Falcon tightens the cordon at Tide-Seal Gate & Drawdown Steps and doubles black-market duty checks.",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "Grey Falcon's enforcers cordon Tide-Seal Gate & Drawdown Steps and double duty checks.",
+            "impact": "Crossing Tide-Seal Gate draws immediate inspection and doubles black-market risk premiums.",
+            "endWhen": "The Council lockdown is disrupted or lifted."
+          }
+        },
+        {
+          "id": "sealed",
+          "at": 3,
+          "label": "Gate Sealed",
+          "summary": "The Tide-Seal Gate portcullis drops shut under the Tide-Seal Decree, barring unpermitted civilian descent down the Drawdown Steps.",
+          "watch": {
+            "id": "faction-council-lockdown",
+            "target": "tide-seal-gate",
+            "state": "Tide-Seal Gate & Drawdown Steps are sealed under the Tide-Seal Decree.",
+            "impact": "Civilian descent into the Undertow through Tide-Seal Gate is blocked until the lockdown breaks.",
+            "endWhen": "The Council lockdown is disrupted or lifted."
+          }
+        }
+      ]
+    },
+    {
+      "id": "salt-fangs-smuggle",
+      "faction": "Salt Fangs",
+      "title": "Undertow Smuggler Hatch",
+      "place": "soundless-inn",
+      "max": 3,
+      "start": 0,
+      "cadence": 2,
+      "visibility": "public",
+      "milestones": [
+        {
+          "id": "runners",
+          "at": 1,
+          "label": "Night Runners Active",
+          "summary": "Iron Meg's runners quietly haul unappraised relic crates behind The Soundless Inn.",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "soundless-inn",
+            "state": "Salt Fangs runners move quiet salvage traffic behind The Soundless Inn.",
+            "impact": "Black-market buyers are active near The Soundless Inn while keeping clear of Council lanterns.",
+            "endWhen": "Council raids break up the Salt Fangs network."
+          }
+        },
+        {
+          "id": "surcharge",
+          "at": 2,
+          "label": "Black-Market Premium",
+          "summary": "Under Council pressure, the Salt Fangs raise salvage bounties and prepare a bypass hatch beneath Mid-Harbor Piers.",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "soundless-inn",
+            "state": "The Salt Fangs offer steep salvage premiums as they ready a Mid-Harbor pier bypass.",
+            "impact": "Unappraised relics command higher bounties at The Soundless Inn.",
+            "endWhen": "Council raids break up the Salt Fangs network."
+          }
+        },
+        {
+          "id": "hatch-open",
+          "at": 3,
+          "label": "Pier Hatch Open",
+          "summary": "Iron Meg opens the smuggling hatch beneath Mid-Harbor Piers, bypassing Council customs at Tide-Seal Gate.",
+          "watch": {
+            "id": "faction-salt-fangs-smuggle",
+            "target": "mid-harbor",
+            "state": "A Salt Fangs smuggling hatch stands open beneath the planks of Mid-Harbor Piers.",
+            "impact": "Salvagers can bypass Council gate tariffs through the Salt Fangs for a cut.",
+            "endWhen": "Council raids seal the Mid-Harbor Piers smuggling hatch."
+          }
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "sabotage-seal",
+      "label": "Jam the Tide-Seal Winch",
+      "description": "Wedge iron spikes into the gate gear housing while patrols rotate, stalling the Council lockdown and aiding Salt Fangs runners.",
+      "clock": "council-lockdown",
+      "place": "tide-seal-gate",
+      "minProgress": 1,
+      "maxProgress": 2,
+      "once": true,
+      "parts": 1,
+      "delta": 0,
+      "foil": true,
+      "also": [
+        {
+          "clock": "salt-fangs-smuggle",
+          "delta": 1,
+          "foil": false
+        }
+      ],
+      "outcome": "You wedge iron spikes into the Tide-Seal Gate winch housing during the watch change. The portcullis jams open, halting the Council lockdown while Salt Fangs runners slip through the distraction.",
+      "watch": {
+        "id": "faction-winch-jammed",
+        "target": "tide-seal-gate",
+        "state": "The Tide-Seal Gate portcullis winch is jammed open after sabotage.",
+        "impact": "Council enforcers cannot drop the gate until Upper City mechanics replace the gear pin.",
+        "endWhen": "Upper City mechanics repair the Tide-Seal Gate winch."
+      }
+    },
+    {
+      "id": "tip-council",
+      "label": "Report Salt Fangs Hatch to Council",
+      "description": "Deliver the runner timetable to Speaker Chen's clerks at Upper City Tide Clocktower, breaking the Salt Fangs operation and speeding the lockdown.",
+      "clock": "salt-fangs-smuggle",
+      "place": "clocktower",
+      "minProgress": 1,
+      "maxProgress": 2,
+      "once": true,
+      "parts": 1,
+      "delta": 0,
+      "foil": true,
+      "also": [
+        {
+          "clock": "council-lockdown",
+          "delta": 1,
+          "foil": false
+        }
+      ],
+      "outcome": "You hand the runner timetable to Speaker Chen's clerks at Upper City Tide Clocktower. Council patrols sweep the alleys behind The Soundless Inn, shutting down the smuggling hatch and accelerating the Tide-Seal Lockdown.",
+      "watch": {
+        "id": "faction-inn-raid",
+        "target": "soundless-inn",
+        "state": "Council patrols have swept the alleys behind The Soundless Inn.",
+        "impact": "Salt Fangs runners scatter and black-market buyers go to ground.",
+        "endWhen": "The Salt Fangs rebuild their Mid-Harbor network."
+      }
+    }
+  ]
+}

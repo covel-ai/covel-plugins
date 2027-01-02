@@ -1,0 +1,21 @@
+{
+  "id": "covel.rumors",
+  "version": "0.1.0",
+  "covel": ">=0.1.0-0",
+  "license": "MIT",
+  "category": "world",
+  "tags": ["world", "rumors", "time", "scene"],
+  "author": {
+    "name": "Covel Contributors",
+    "url": "https://github.com/covel-ai"
+  },
+  "uses": ["time@1", "scene@1", "values@1", "activity@1"],
+  "title": {
+    "en": "Rumor Network",
+    "zh": "传闻网"
+  },
+  "summary": {
+    "en": "Attributed rumors spread one place per clock period within bounded hops and lifetimes, stay strictly location-filtered with no spoiler leaks, and run offline with no model calls.",
+    "zh": "带来源归属的传闻按世界时钟每时段向邻近地点扩散一跳，受限于跳数与时效，严格按所在地点过滤且不剧透未抵达传闻，全程离线零模型调用。"
+  }
+}

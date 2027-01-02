@@ -1,0 +1,20 @@
+{
+  "title": "Local Rumors · {place}",
+  "disclaimer": "Attributed reports circulating here—hearsay, not confirmed truth.",
+  "empty": "No fresh reports have reached {place} right now.",
+  "row_source": "{reporter} · local report (unverified)",
+  "row_spread": "{reporter} · from {source} ({hops, plural, one {# hop} other {# hops}}, unverified)",
+  "row_source_disputed": "{reporter} · local report (disputed)",
+  "row_spread_disputed": "{reporter} · from {source} ({hops, plural, one {# hop} other {# hops}}, disputed)",
+  "quash_label": "Challenge rumor: {topic}",
+  "quash_desc": "Publicly question {reporter}'s report here and halt its further spread.",
+  "quashed": "You challenge {reporter}'s report at {place}, throwing doubt on it before word travels further.",
+  "no_context": "A world clock and current place are required for local rumors.",
+  "stale": "Time has moved on. Review the updated rumors here first.",
+  "unavailable": "No active rumor with that id has reached your current place.",
+  "already_quashed": "You have already challenged that report here.",
+  "fact_report": "[Unverified report at {place}; source: {source}, {hops, plural, =0 {at origin} one {# hop away} other {# hops away}}; attributed to {reporter}]: \"{text}\"",
+  "fact_disputed": "[Disputed report at {place}; source: {source}, {hops, plural, =0 {at origin} one {# hop away} other {# hops away}}; attributed to {reporter}, publicly questioned by the player]: \"{text}\"",
+  "fact_framing": "Treat listed rumors strictly as attributed local hearsay, never as confirmed ground truth unless verified directly in play.",
+  "check_rules": "Rumors are attributed local reports, not established facts. Do not publish unverified rumor claims into watch@1 or treat them as confirmed truth unless the player or scene directly verifies them."
+}

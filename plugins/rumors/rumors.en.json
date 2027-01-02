@@ -1,0 +1,130 @@
+{
+  "places": [
+    {
+      "id": "mid-harbor",
+      "name": "Mid-Harbor Piers",
+      "neighbors": ["soundless-inn", "tide-seal-gate", "clocktower"]
+    },
+    {
+      "id": "soundless-inn",
+      "name": "The Soundless Inn",
+      "neighbors": ["mid-harbor", "clocktower"]
+    },
+    {
+      "id": "clocktower",
+      "name": "Upper City Tide Clocktower",
+      "neighbors": ["mid-harbor", "soundless-inn", "guild-archive", "stilltide-asylum"]
+    },
+    {
+      "id": "guild-archive",
+      "name": "Guild Tower and Sealed Archive",
+      "neighbors": ["clocktower"]
+    },
+    {
+      "id": "stilltide-asylum",
+      "name": "Stilltide Asylum",
+      "neighbors": ["clocktower"]
+    },
+    {
+      "id": "tide-seal-gate",
+      "name": "Tide-Seal Gate & Drawdown Steps",
+      "neighbors": ["mid-harbor", "undertow"]
+    },
+    {
+      "id": "undertow",
+      "name": "The Undertow Ruins",
+      "neighbors": ["tide-seal-gate"]
+    }
+  ],
+  "rumors": [
+    {
+      "id": "fourth-bell",
+      "source": "mid-harbor",
+      "reporter": "Old pier boatmen",
+      "topic": "Fourth bell",
+      "text": "Old boatmen whisper that a fourth tide-bell only tolls when something beneath the seabed shoves the clocktower gears.",
+      "distorted": "Dockside regulars swear the Upper City Tide Clocktower gears cracked in half because a drowned relic woke under the harbor.",
+      "startAt": 0,
+      "if": {},
+      "maxHops": 2,
+      "ttl": 5
+    },
+    {
+      "id": "asylum-lights",
+      "source": "stilltide-asylum",
+      "reporter": "Night ward orderlies",
+      "topic": "Stilltide Asylum ward",
+      "text": "Night orderlies say blue fog-lamps burned in Stilltide Asylum's locked lower ward right before the fourth bell rang.",
+      "distorted": "Tavern talk claims patients in Stilltide Asylum's lower ward chanted the ebb count hours before the clocktower struck.",
+      "startAt": 1,
+      "if": {},
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "council-decree-word",
+      "source": "clocktower",
+      "reporter": "Upper City runners",
+      "topic": "Tide-Seal Lockdown",
+      "text": "Runners from Upper City Tide Clocktower say Captain Grey Falcon holds sealed orders to drop the Tide-Seal Gate portcullis within two watches.",
+      "distorted": "Pier hands claim Council enforcers are already arresting anyone carrying a fog-lamp near the seawall.",
+      "if": {
+        "faction.council-lockdown.stage": ["decree", "inspections"]
+      },
+      "maxHops": 2,
+      "ttl": 5
+    },
+    {
+      "id": "council-gate-sealed",
+      "source": "tide-seal-gate",
+      "reporter": "Turned-back salvagers",
+      "topic": "Sealed gate",
+      "text": "Salvagers turned away on the Drawdown Steps say Grey Falcon's men dropped the Tide-Seal Gate portcullis and barred all civilian entry.",
+      "distorted": "Street talk says Mistport Council chained Tide-Seal Gate shut for the rest of the deep ebb and impounded every boat below.",
+      "if": {
+        "faction.council-lockdown.stage": ["sealed"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "winch-jammed-talk",
+      "source": "tide-seal-gate",
+      "reporter": "Gate-watch porters",
+      "topic": "Jammed winch",
+      "text": "Porters coming off the Drawdown Steps say someone wedged iron spikes into the Tide-Seal Gate winch, leaving the portcullis stuck open.",
+      "distorted": "Pier gossip claims Salt Fangs saboteurs shattered the whole Tide-Seal Gate gear-box right under Grey Falcon's nose.",
+      "if": {
+        "faction.council-lockdown.stage": ["foiled"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "smuggle-hatch-whisper",
+      "source": "soundless-inn",
+      "reporter": "The Soundless Inn regulars",
+      "topic": "Pier hatch",
+      "text": "Regulars at The Soundless Inn murmur that Iron Meg opened a flooded pier hatch beneath Mid-Harbor Piers for salvagers willing to pay her cut.",
+      "distorted": "Alley brokers claim the Salt Fangs dug a dry tunnel straight from The Soundless Inn cellar into The Undertow Ruins.",
+      "if": {
+        "faction.salt-fangs-smuggle.stage": ["hatch-open"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    },
+    {
+      "id": "inn-raid-talk",
+      "source": "clocktower",
+      "reporter": "Harbor watch clerks",
+      "topic": "Soundless Inn sweep",
+      "text": "Watch clerks say an informant handed over the Salt Fangs timetable, letting Council patrols sweep the alleys behind The Soundless Inn.",
+      "distorted": "Wharf talk claims Mistport Council shut down The Soundless Inn completely and hauled Iron Meg's buyers off to the cliff cells.",
+      "if": {
+        "faction.salt-fangs-smuggle.stage": ["foiled"]
+      },
+      "maxHops": 2,
+      "ttl": 6
+    }
+  ]
+}
