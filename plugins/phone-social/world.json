@@ -1,0 +1,12 @@
+{
+  "title": {
+    "en": "Sea Breeze Line & Rumor Wall",
+    "zh": "海风联络线与流言墙"
+  },
+  "summary": {
+    "en": "Follow private classmate texts and Haruka Academy's public Fact-or-Rumor Wall across the first festival prep day—verify the clubroom ledger before Dusk, or let corridor gossip run ahead.",
+    "zh": "在文化祭首日筹备期里，一边接收同学们的私信，一边留意遥风学园公开的流言与真相板——赶在黄昏前核实部室修缮台账，或任由走廊传闻继续发酵。"
+  },
+  "extends": "haruka-academy",
+  "plugins": ["covel.phone-social"]
+}
